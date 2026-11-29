@@ -449,7 +449,11 @@ func (s *store) connect() {
 	displays := len(s.outputs)
 	go func() {
 		// A host paired last time must still be a monitor: addresses move.
-		hosts := slices.DeleteFunc(saved, func(h string) bool { return !mitv.New(h).IsMonitor() })
+		// Its Wi-Fi may be asleep, so wake it first.
+		hosts := slices.DeleteFunc(saved, func(h string) bool {
+			link := mitv.New(h)
+			return !link.Wake(wakeTimeout) || !link.IsMonitor()
+		})
 		if len(hosts) < displays {
 			if found, err := mitv.Discover(); err == nil {
 				hosts = found
@@ -474,6 +478,9 @@ func (s *store) connect() {
 		})
 	}()
 }
+
+// wakeTimeout is how long connect tries to wake a monitor paired last time.
+const wakeTimeout = 8 * time.Second
 
 // savedHost is the LAN remote paired with a display last time: the one
 // MonitorBar used before it managed several displays, for the first.
