@@ -48,7 +48,8 @@ type panel struct {
 }
 
 func (p *panel) view(c *ui.Context) {
-	c.SetTheme(darkTheme)
+	c.SetTheme(p.s.theme())
+	panelTop, panelBottom := panelColors(c)
 	if runtime.GOOS == "windows" {
 		// An opaque root lets text use ClearType: subpixel glyphs need a
 		// solid background. Windows 11 rounds and outlines the flyout itself.
@@ -56,14 +57,14 @@ func (p *panel) view(c *ui.Context) {
 	} else {
 		c.Root().Background(ui.Transparent) // the arrow and the rounded corners show the desktop
 	}
-	shell := ui.Column(c).Width(panelWidth).TextColor(ink).FontSize(12)
+	shell := ui.Column(c).Width(panelWidth).TextColor(c.Theme().Text).FontSize(12)
 	shell.Children(func() {
 		if runtime.GOOS == "darwin" {
 			p.arrow(c)
 		}
 		body := ui.Column(c).PaddingX(13).Gradient(panelTop, panelBottom, 135)
 		if runtime.GOOS == "darwin" { // Windows 11 rounds and outlines the flyout itself
-			body.Radius(16).Border(0.7, ui.RGBA(255, 255, 255, 0.12)).Clip()
+			body.Radius(16).Border(0.7, tint(c, 0.12)).Clip()
 		}
 		body.Children(func() {
 			p.header(c)
@@ -94,6 +95,7 @@ func (p *panel) view(c *ui.Context) {
 }
 
 func (p *panel) arrow(c *ui.Context) {
+	panelTop, _ := panelColors(c)
 	x := min(max(p.arrowX, 18), panelWidth-18)
 	ui.Box(c).Height(arrowHeight).Draw(func(pt *ui.Painter, r ui.Rect) {
 		var path ui.Path
@@ -114,9 +116,9 @@ func (p *panel) header(c *ui.Context) {
 		})
 		ui.Column(c).Gap(3).Grow(1).Children(func() {
 			ui.Text(c, or(s.monitor.Name, locales.MonitorUnnamed())).FontSize(16).FontWeight(600).LetterSpacing(-0.3).SingleLine()
-			ui.Text(c, p.caption()).FontSize(10).FontWeight(500).TextColor(muted)
+			ui.Text(c, p.caption()).FontSize(10).FontWeight(500).TextColor(c.Theme().TextMuted)
 		})
-		ui.Box(c).Size(24, 30).Center().TextColor(muted).Label(locales.MenuMore()).Cursor(ui.CursorPointer).Children(func() {
+		ui.Box(c).Size(24, 30).Center().TextColor(c.Theme().TextMuted).Label(locales.MenuMore()).Cursor(ui.CursorPointer).Children(func() {
 			icon(c, "ellipsis").FontSize(16)
 		}).Menu(func(m *ui.Menu) {
 			if m.Item(locales.MenuDetect()).Chosen() {
@@ -134,6 +136,18 @@ func (p *panel) header(c *ui.Context) {
 			if s.canUpdate && m.Item(locales.MenuCheckUpdates()).Chosen() {
 				s.checkUpdate(true)
 			}
+			m.Submenu(locales.MenuTheme(), func(m *ui.Menu) {
+				for _, choice := range []struct{ id, label string }{
+					{"system", locales.ThemeSystem()}, {"light", locales.ThemeLight()}, {"dark", locales.ThemeDark()},
+				} {
+					selected := s.prefs.Theme == choice.id || choice.id == "dark" && s.prefs.Theme == ""
+					if m.Item(choice.label).Checked(selected).Chosen() {
+						s.prefs.Theme, s.dirty = choice.id, true
+						s.save()
+						s.redraw()
+					}
+				}
+			})
 			m.Submenu(locales.MenuLanguage(), func(m *ui.Menu) {
 				if m.Item(locales.MenuLanguageSystem()).Checked(s.prefs.Language == "").Chosen() {
 					s.setLanguage("")
@@ -154,9 +168,9 @@ func (p *panel) header(c *ui.Context) {
 			}
 		})
 		power := ui.Box(c).Size(32, 32).Radius(16).Center().Cursor(ui.CursorPointer).Tooltip(locales.SleepDisplay()).Label(locales.SleepDisplay())
-		power.Background(ui.RGBA(255, 255, 255, 0.07))
+		power.Background(tint(c, 0.07))
 		if power.Hovered() {
-			power.Background(ui.RGBA(255, 255, 255, 0.12))
+			power.Background(tint(c, 0.12))
 		}
 		power.Children(func() { icon(c, "power").FontSize(15) })
 		if power.Clicked() {
@@ -240,14 +254,14 @@ func (p *panel) caption() string {
 
 func (p *panel) tabs(c *ui.Context) {
 	s := p.s
-	ui.Row(c).Gap(4).Padding(4).Margin(0, 0, 12, 0).Radius(12).Background(ui.RGBA(255, 255, 255, 0.066)).Border(0.7, cardStroke).Children(func() {
+	ui.Row(c).Gap(4).Padding(4).Margin(0, 0, 12, 0).Radius(12).Background(tint(c, 0.066)).Border(0.7, tint(c, 0.08)).Children(func() {
 		for _, t := range tabs {
 			selected := s.currentTab().id == t.id
 			e := ui.Box(c.Key(t.id)).Grow(1).Height(34).Radius(9).Center().Tooltip(t.label()).Label(t.label()).Cursor(ui.CursorPointer)
 			if selected {
-				e.Background(accent.Alpha(0.2)).TextColor(accent)
+				e.Background(accent.Alpha(0.2)).TextColor(c.Theme().Accent)
 			} else {
-				e.TextColor(muted)
+				e.TextColor(c.Theme().TextMuted)
 			}
 			e.Children(func() { icon(c, t.icon).FontSize(16) })
 			if e.Clicked() && !selected {
@@ -287,7 +301,7 @@ func (p *panel) content(c *ui.Context) {
 				p.overview(c)
 			}
 			if s.notice != "" {
-				ui.Text(c, s.notice).FontSize(11).TextColor(muted)
+				ui.Text(c, s.notice).FontSize(11).TextColor(c.Theme().TextMuted)
 			}
 		})
 		if h := inner.Bounds().H; h > 0 && h != p.contentHeight {
@@ -308,10 +322,10 @@ func (p *panel) updateBar(c *ui.Context) {
 	}
 	ui.Row(c).Gap(8).Padding(10, 12).Margin(12, 0, 0, 0).Radius(10).Background(accent.Alpha(0.12)).
 		Border(0.7, accent.Alpha(0.35)).AlignItems(ui.Center).Children(func() {
-		icon(c, "sparkles").FontSize(13).TextColor(accent)
+		icon(c, "sparkles").FontSize(13).TextColor(c.Theme().Accent)
 		ui.Text(c, locales.UpdateAvailable(s.update.Version)).FontSize(11).FontWeight(600).Grow(1)
 		if s.installing {
-			ui.Text(c, locales.UpdateProgress(s.progress)).FontSize(11).TextColor(muted)
+			ui.Text(c, locales.UpdateProgress(s.progress)).FontSize(11).TextColor(c.Theme().TextMuted)
 			return
 		}
 		b := chip(c, true).Padding(4, 12)
@@ -347,7 +361,7 @@ func (p *panel) footer(c *ui.Context) {
 	}
 	ui.Row(c).Gap(6).Padding(12, 0).Children(func() {
 		ui.Box(c).Size(6, 6).Radius(3).Background(dot)
-		ui.Text(c, text).FontSize(10).TextColor(muted).Grow(1)
+		ui.Text(c, text).FontSize(10).TextColor(c.Theme().TextMuted).Grow(1)
 		if s.detectingAny() {
 			ui.Spinner(c).Size(12, 12)
 		}

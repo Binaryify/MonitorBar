@@ -118,10 +118,11 @@ type store struct {
 	outputs    []*output // every display managed, the main one first
 	modeSwitch *output
 
-	prefs    *settings
-	tracker  *usage.Tracker
-	redraw   func()                                 // asks the open panel for a new frame
-	setGamma func(brightness, warmth float64) error // the display's, replaced in tests
+	systemDark bool // latest system appearance, independent of the saved override
+	prefs      *settings
+	tracker    *usage.Tracker
+	redraw     func()                                 // asks the open panel for a new frame
+	setGamma   func(brightness, warmth float64) error // the display's, replaced in tests
 
 	detecting bool
 	lan       []lanMonitor // the HyperOS monitors found on the LAN
@@ -247,6 +248,7 @@ var controlCatalog = []struct {
 func newStore() *store {
 	s := &store{
 		prefs:         loadSettings(),
+		systemDark:    mygo.Theme.IsDark(),
 		tracker:       usage.Open(filepath.Join(dataDir(), "usage.json")),
 		redraw:        func() {},
 		now:           time.Now,

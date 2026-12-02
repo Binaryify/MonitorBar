@@ -37,6 +37,13 @@ func (a *app) ready(show bool) {
 			a.flyout.Invalidate()
 		}
 	}
+	mygo.Theme.OnUpdated(func() {
+		a.s.systemDark = mygo.Theme.IsDark()
+		a.s.redraw()
+		if a.hud != nil {
+			a.hud.Invalidate()
+		}
+	})
 	a.panel = &panel{s: a.s, height: 600, maxContent: 640, onHeight: a.resize}
 	a.s.onAdjust = a.showHUD
 

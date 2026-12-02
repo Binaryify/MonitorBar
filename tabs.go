@@ -80,7 +80,7 @@ func (p *panel) hero(c *ui.Context) {
 			ui.Box(c).Size(268, 151).Radius(8).Padding(4).Background(ui.RGB(4, 4, 4)).Border(0.8, ui.RGBA(255, 255, 255, 0.16)).Children(func() {
 				ui.Column(c).Fill().Radius(5).Center().Gap(5).
 					Gradient(accent.Alpha(0.05+0.3*glow), ui.RGB(0, 0, 0), 135).Children(func() {
-					ui.Text(c, title).FontSize(22).FontWeight(600).LetterSpacing(-0.4).FontFeatures("tnum")
+					ui.Text(c, title).TextColor(ui.RGB(240, 240, 240)).FontSize(22).FontWeight(600).LetterSpacing(-0.4).FontFeatures("tnum")
 					ui.Text(c, caption).FontSize(10).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.6))
 				})
 			})
@@ -89,9 +89,9 @@ func (p *panel) hero(c *ui.Context) {
 		})
 		ui.Row(c).Gap(5).Padding(8, 6, 0, 6).Children(func() {
 			ui.Box(c).Size(4, 4).Radius(2).Background(accent)
-			ui.Text(c, locales.CurrentMode()).FontSize(9).Bold().LetterSpacing(1.1).TextColor(muted).Grow(1)
+			ui.Text(c, locales.CurrentMode()).FontSize(9).Bold().LetterSpacing(1.1).TextColor(c.Theme().TextMuted).Grow(1)
 			if s.monitor.Connection != "" {
-				ui.Text(c, s.monitor.Connection).FontSize(9).FontWeight(600).TextColor(accent)
+				ui.Text(c, s.monitor.Connection).FontSize(9).FontWeight(600).TextColor(c.Theme().Accent)
 			}
 		})
 	})
@@ -276,7 +276,7 @@ func (p *panel) shortcuts(c *ui.Context) {
 			if runtime.GOOS == "darwin" {
 				hint = locales.ShortcutHintMac()
 			}
-			ui.Text(c, hint).FontSize(10).TextColor(muted)
+			ui.Text(c, hint).FontSize(10).TextColor(c.Theme().TextMuted)
 		}
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, locales.ShowHud()).FontSize(11).Grow(1)
@@ -312,11 +312,11 @@ func (p *panel) mediaKeys(c *ui.Context) {
 	})
 	if !s.mediaKeysDenied {
 		ui.Text(c, locales.MediaKeysNote()).
-			FontSize(10).TextColor(muted)
+			FontSize(10).TextColor(c.Theme().TextMuted)
 		return
 	}
 	ui.Text(c, locales.MediaKeysDenied()).
-		FontSize(10).TextColor(accent)
+		FontSize(10).TextColor(c.Theme().Accent)
 	if chipText(c.Key("media-keys-settings"), locales.MediaKeysSettings(), false) {
 		openAccessibility()
 	}
@@ -335,7 +335,7 @@ func (p *panel) followBuiltin(c *ui.Context) {
 			}
 		})
 		if !s.prefs.FollowBuiltin {
-			ui.Text(c, locales.FollowNote()).FontSize(10).TextColor(muted)
+			ui.Text(c, locales.FollowNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 			return
 		}
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -348,7 +348,7 @@ func (p *panel) followBuiltin(c *ui.Context) {
 		}
 		if s.lastBuiltin >= 0 {
 			ui.Text(c, locales.FollowStatus(int(math.Round(s.lastBuiltin*100)), int(math.Round(s.followTarget)))).
-				FontSize(10).TextColor(muted)
+				FontSize(10).TextColor(c.Theme().TextMuted)
 		}
 	})
 }
@@ -371,7 +371,7 @@ func (p *panel) autoSwitch(c *ui.Context) {
 			}
 		})
 		if !s.prefs.AutoSwitch {
-			ui.Text(c, locales.AutoNote()).FontSize(10).TextColor(muted)
+			ui.Text(c, locales.AutoNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 			return
 		}
 		row := func(key, label string, at *time.Time, scene *string) {
@@ -391,7 +391,7 @@ func (p *panel) autoSwitch(c *ui.Context) {
 		}
 		row("day", locales.AutoDay(), &s.dayStart, &s.prefs.DayScene)
 		row("night", locales.AutoNight(), &s.nightStart, &s.prefs.NightScene)
-		ui.Text(c, s.autoStatus()).FontSize(10).TextColor(muted)
+		ui.Text(c, s.autoStatus()).FontSize(10).TextColor(c.Theme().TextMuted)
 	})
 }
 
@@ -408,7 +408,7 @@ func (p *panel) modes(c *ui.Context) {
 				ui.Row(c).Gap(8).Children(func() {
 					ui.Text(c, s.current.Title()).FontSize(22).FontWeight(600).FontFeatures("tnum").Grow(1)
 					if s.current.HiDPI() {
-						ui.Text(c, "HiDPI").FontSize(11).TextColor(accent)
+						ui.Text(c, "HiDPI").FontSize(11).TextColor(c.Theme().Accent)
 					}
 				})
 			})
@@ -467,7 +467,7 @@ func (p *panel) resolutions(c *ui.Context, title, iconName string, modes []displ
 				if selected {
 					row.Background(accent.Alpha(0.14))
 				} else if row.Hovered() {
-					row.Background(ui.RGBA(255, 255, 255, 0.05))
+					row.Background(tint(c, 0.05))
 				}
 				row.Children(func() {
 					t := ui.Text(c, m.Title()).FontSize(12).FontFeatures("tnum").Grow(1)
@@ -478,8 +478,8 @@ func (p *panel) resolutions(c *ui.Context, title, iconName string, modes []displ
 					if m.HiDPI() {
 						detail = locales.ModeRendered(m.PixelWidth, m.PixelHeight)
 					}
-					ui.Text(c, detail).FontSize(10).TextColor(muted)
-					check := icon(c, "check").FontSize(10).TextColor(accent)
+					ui.Text(c, detail).FontSize(10).TextColor(c.Theme().TextMuted)
+					check := icon(c, "check").FontSize(10).TextColor(c.Theme().Accent)
 					if !selected {
 						check.Opacity(0)
 					}
@@ -495,9 +495,9 @@ func (p *panel) resolutions(c *ui.Context, title, iconName string, modes []displ
 				label, chevron = locales.ModesShowLess(), "chevronUp"
 			}
 			e := ui.ButtonBase(c.Key("more")).Height(28).PaddingX(9).Gap(8).Radius(8).
-				Label(label).Role(ui.RoleDisclosure).Expanded(*open).Cursor(ui.CursorPointer).TextColor(muted)
+				Label(label).Role(ui.RoleDisclosure).Expanded(*open).Cursor(ui.CursorPointer).TextColor(c.Theme().TextMuted)
 			if e.Hovered() || e.Pressed() {
-				e.Background(ui.RGBA(255, 255, 255, 0.05))
+				e.Background(tint(c, 0.05))
 			}
 			e.Children(func() {
 				ui.Text(c, label).FontSize(11).Grow(1)
@@ -540,14 +540,14 @@ func (p *panel) activity(c *ui.Context) {
 			legend(c, accent, locales.ActivityActive())
 		})
 	})
-	ui.Text(c, locales.ActivityNote()).FontSize(10).TextColor(muted)
+	ui.Text(c, locales.ActivityNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 }
 
 func (p *panel) dayBar(c *ui.Context, d usage.Day, today bool, peak int) {
 	const track = 110
 	ui.Column(c).Grow(1).Gap(6).AlignItems(ui.Center).
 		Tooltip(locales.ActivityDay(d.Day, duration(d.Awake), duration(d.Active))).Children(func() {
-		ui.Box(c).FillWidth().Height(track).Radius(4).Background(ui.RGBA(255, 255, 255, 0.06)).Children(func() {
+		ui.Box(c).FillWidth().Height(track).Radius(4).Background(tint(c, 0.06)).Children(func() {
 			for _, bar := range []struct {
 				seconds int
 				color   ui.Color
@@ -555,16 +555,16 @@ func (p *panel) dayBar(c *ui.Context, d usage.Day, today bool, peak int) {
 				ui.Box(c).Absolute().Left(0).Bottom(0).FillWidth().Height(track * float32(bar.seconds) / float32(peak)).Radius(4).Background(bar.color)
 			}
 		})
-		label := ui.Text(c, weekday(d.Day)).FontSize(9).TextColor(muted)
+		label := ui.Text(c, weekday(d.Day)).FontSize(9).TextColor(c.Theme().TextMuted)
 		if today {
-			label.Bold().TextColor(accent)
+			label.Bold().TextColor(c.Theme().Accent)
 		}
 	})
 }
 
 func statTile(c *ui.Context, title, value, iconName string) {
 	card(c, func() {
-		ui.Row(c).Gap(4).TextColor(muted).Children(func() {
+		ui.Row(c).Gap(4).TextColor(c.Theme().TextMuted).Children(func() {
 			icon(c, iconName).FontSize(10)
 			ui.Text(c, title).FontSize(10).FontWeight(500)
 		})
@@ -575,7 +575,7 @@ func statTile(c *ui.Context, title, value, iconName string) {
 func legend(c *ui.Context, color ui.Color, title string) {
 	ui.Row(c).Gap(4).Children(func() {
 		ui.Box(c).Size(8, 8).Radius(2).Background(color)
-		ui.Text(c, title).FontSize(9).TextColor(muted)
+		ui.Text(c, title).FontSize(9).TextColor(c.Theme().TextMuted)
 	})
 }
 
