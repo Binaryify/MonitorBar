@@ -63,6 +63,10 @@ func (m Monitor) NativeSize(modes []Mode, current Mode) (w, h int) {
 
 // SizeLabel names a resolution the way monitors are sold: "4K", "2K".
 func SizeLabel(w, h int) string {
+	// Rotation changes the reported axes, not the panel's resolution class.
+	if h > w {
+		w, h = h, w
+	}
 	switch {
 	case w >= 5120:
 		return "5K"
