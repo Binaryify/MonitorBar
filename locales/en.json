@@ -351,5 +351,9 @@
     }
   },
   "restoreDefaults": "Restore Defaults",
-  "restoreDefaultsNote": "Restore the first captured picture for each display, not factory settings"
+  "restoreDefaultsNote": "Restore the first captured picture for each display, not factory settings",
+  "menuTheme": "Appearance",
+  "themeSystem": "System Default",
+  "themeLight": "Light",
+  "themeDark": "Dark"
 }

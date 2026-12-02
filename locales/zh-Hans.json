@@ -136,5 +136,9 @@
   "noticeSwitching": "显示器正在切换到 {mode}，屏幕会黑几秒",
   "noticeLoginFailed": "登录项设置失败：{error}",
   "restoreDefaults": "恢复默认",
-  "restoreDefaultsNote": "恢复每台显示器首次记录的画面，而非出厂设置"
+  "restoreDefaultsNote": "恢复每台显示器首次记录的画面，而非出厂设置",
+  "menuTheme": "外观",
+  "themeSystem": "跟随系统",
+  "themeLight": "浅色",
+  "themeDark": "深色"
 }
