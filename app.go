@@ -19,11 +19,12 @@ const chrome = 230
 
 // app is the menu bar (notification area) icon and the panel it opens.
 type app struct {
-	s      *store
-	panel  *panel
-	tray   *mygo.Tray
-	flyout *mygo.Window // the open panel, or nil
-	closed time.Time    // when the panel last closed
+	s          *store
+	panel      *panel
+	tray       *mygo.Tray
+	flyout     *mygo.Window   // the open panel, or nil
+	closed     time.Time      // when the panel last closed
+	trayAnchor mygo.Rectangle // actual status image anchor, independent of the click location
 
 	hud      *mygo.Window // the level a key set, or nil
 	hudKind  hudKind
@@ -59,6 +60,7 @@ func (a *app) ready(show bool) {
 	} else {
 		a.tray.OnClick(a.toggle)
 		a.tray.OnRightClick(func() {
+			a.trayAnchor, _ = clickedTrayAnchor()
 			a.close()
 			a.tray.SetMenu(menu()) // for this popup only, so clicks keep toggling the panel
 			defer a.tray.SetMenu(nil)
@@ -130,6 +132,7 @@ func (a *app) ready(show bool) {
 // the icon is pressed, a press outside it, before the click gets here: that
 // click only closes it, as AppKit's popovers do.
 func (a *app) toggle() {
+	a.trayAnchor, _ = clickedTrayAnchor()
 	switch {
 	case a.flyout != nil:
 		a.close()
@@ -146,7 +149,7 @@ func (a *app) open() {
 		a.hud.Close()
 	}
 	a.s.panelOpened()
-	icon := a.tray.Bounds()
+	icon := a.trayBounds()
 	area := mygo.Screen.DisplayNearestPoint(mygo.Point{X: icon.X + icon.Width/2, Y: icon.Y + icon.Height/2}).WorkArea
 	a.panel.maxContent = float32(max(area.Height-chrome, 200))
 	a.flyout = mygo.NewFlyout(mygo.FlyoutOptions{
@@ -163,6 +166,9 @@ func (a *app) open() {
 		a.s.record("") // a shortcut left recording keeps its keys
 		a.s.save()
 	})
+	if runtime.GOOS == "darwin" {
+		a.flyout.OnMove(a.pointArrow)
+	}
 	a.pointArrow()
 }
 
@@ -184,6 +190,13 @@ func (a *app) resize(height int) {
 		a.flyout.SetBounds(corner)
 		return
 	}
+	if runtime.GOOS == "darwin" && a.trayAnchor.Width > 0 {
+		icon := a.trayBounds()
+		area := mygo.Screen.DisplayNearestPoint(mygo.Point{X: icon.X + icon.Width/2, Y: icon.Y}).WorkArea
+		a.flyout.SetContentBounds(anchoredPanelBounds(icon, area, panelWidth, height))
+		a.pointArrow()
+		return
+	}
 	a.flyout.SetSize(panelWidth, height)
 	a.pointArrow()
 }
@@ -191,12 +204,23 @@ func (a *app) resize(height int) {
 // pointArrow aims the arrow at the icon's middle, wherever the panel was
 // placed against the screen's edges.
 func (a *app) pointArrow() {
+	if a.flyout == nil {
+		return
+	}
 	if corner, ok := a.corner(panelWidth, a.flyout.Bounds().Height); ok {
 		a.flyout.SetBounds(corner)
 		return
 	}
-	icon, win := a.tray.Bounds(), a.flyout.Bounds()
-	a.panel.arrowX = float32(icon.X + icon.Width/2 - win.X)
+	icon, win := a.trayBounds(), a.flyout.ContentBounds()
+	if runtime.GOOS == "darwin" && a.trayAnchor.Width > 0 {
+		area := mygo.Screen.DisplayNearestPoint(mygo.Point{X: icon.X + icon.Width/2, Y: icon.Y}).WorkArea
+		want := anchoredPanelBounds(icon, area, win.Width, win.Height)
+		if win != want {
+			a.flyout.SetContentBounds(want)
+			win = want
+		}
+	}
+	a.panel.arrowX = float32(icon.X-win.X) + float32(icon.Width)/2
 	a.flyout.Invalidate()
 }
 
@@ -211,4 +235,19 @@ func (a *app) corner(width, height int) (mygo.Rectangle, bool) {
 	height = min(height, area.Height-24)
 	return mygo.Rectangle{X: area.X + area.Width - width - 12, Y: area.Y + area.Height - height - 12,
 		Width: width, Height: height}, true
+}
+
+func (a *app) trayBounds() mygo.Rectangle {
+	if runtime.GOOS == "darwin" && a.trayAnchor.Width > 0 {
+		return a.trayAnchor
+	}
+	return a.tray.Bounds()
+}
+
+func anchoredPanelBounds(icon, area mygo.Rectangle, width, height int) mygo.Rectangle {
+	x := icon.X + icon.Width/2 - width/2
+	x = max(area.X, min(x, area.X+area.Width-width))
+	y := max(area.Y, icon.Y+icon.Height)
+	y = max(area.Y, min(y, area.Y+area.Height-height))
+	return mygo.Rectangle{X: x, Y: y, Width: width, Height: height}
 }
