@@ -351,5 +351,21 @@
     }
   },
   "restoreDefaults": "Restore Defaults",
-  "restoreDefaultsNote": "Restore the first captured picture for each display, not factory settings"
+  "restoreDefaultsNote": "Restore the first captured picture for each display, not factory settings",
+  "noticeInputUnavailable": "{name}: display control is not ready. Try again after reconnecting.",
+  "@noticeInputUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeInputAmbiguous": "{name}: this shortcut has multiple input targets. Record it again for the intended input.",
+  "@noticeInputAmbiguous": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

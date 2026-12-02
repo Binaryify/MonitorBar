@@ -57,6 +57,7 @@ type displaySettings struct {
 	Warmth         float64          `json:"warmth"`
 	Baseline       *pictureSnapshot `json:"baseline,omitempty"`
 	NetworkHost    string           `json:"networkHost,omitempty"` // noLink when the user chose none
+	DDCInputs      []int            `json:"ddcInputs,omitempty"`   // last successfully read input capabilities
 }
 
 // noLink pairs a display with no LAN remote, by the user's choice.

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -158,5 +160,159 @@ func TestFirstDisplayKeepsOldSettings(t *testing.T) {
 	}
 	if s.savedHost(s.outputs[0]) != "192.0.2.1" {
 		t.Errorf("the first display's host %q", s.savedHost(s.outputs[0]))
+	}
+}
+
+// A temporarily empty capabilities reply after power cycling must not
+// remove the inputs and their shortcut rows from a known display.
+func TestDDCInputsSurviveEmptyCapabilities(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	s.link, s.inputs = nil, nil
+	s.ddc = &display.DDC{} // applyDDC consumes readings without hardware I/O
+	inputs := []mitv.Source{{ID: 15, Name: "DP"}, {ID: 17, Name: "HDMI 1"}}
+	s.applyDDC(ddcReading{inputs: inputs})
+	s.applyDDC(ddcReading{values: map[byte][2]int{display.VCPInput: {15, 19}}})
+	if len(s.sources()) != 2 || s.input != 15 {
+		t.Fatalf("lost inputs after empty capabilities: %v, selected %d", s.sources(), s.input)
+	}
+	if got := len(s.panelShortcuts()); got != len(shortcuts)+2 {
+		t.Fatalf("shortcut rows: %d, want %d", got, len(shortcuts)+2)
+	}
+	s.ddc = nil
+	s.applyDDC(ddcReading{})
+	if len(s.sources()) != 2 || len(s.panelShortcuts()) != len(shortcuts)+2 {
+		t.Fatal("a failed DDC connection removed known inputs and shortcuts")
+	}
+	s.ddc = &display.DDC{}
+	// A successful read still replaces the list, rather than accumulating ports.
+	s.applyDDC(ddcReading{inputs: inputs[:1]})
+	if len(s.sources()) != 1 {
+		t.Fatal("did not update inputs after a successful read")
+	}
+}
+
+// Both displays expose the same ports, but each shortcut targets a different
+// port on each display. Resolution must not depend on port ordering.
+func TestSharedInputShortcut(t *testing.T) {
+	p, _ := twoDisplays(t)
+	s := p.s
+	for i, o := range s.outputs {
+		s.on(o, func() {
+			s.link = nil
+			s.ddcInputs = []mitv.Source{{ID: 15, Name: "DP"}, {ID: 17, Name: "HDMI1"}}
+			s.setKeys(s.inputShortcut(s.ddcInputs[i]).id, "Ctrl+W")
+			s.setKeys(s.inputShortcut(s.ddcInputs[1-i]).id, "Ctrl+M")
+		})
+	}
+	bindings := map[string]shortcut{}
+	for _, sc := range s.boundShortcuts() {
+		keys := s.prefs.keys(sc)
+		if keys == "" {
+			continue
+		}
+		if _, exists := bindings[keys]; exists {
+			t.Fatalf("duplicate registration for %s", keys)
+		}
+		bindings[keys] = sc
+	}
+	for i, o := range s.outputs {
+		s.on(o, func() {
+			for _, tc := range []struct {
+				keys string
+				want int
+			}{{"Ctrl+W", s.ddcInputs[i].ID}, {"Ctrl+M", s.ddcInputs[1-i].ID}} {
+				src, ok := s.inputForShortcut(tc.keys)
+				if !ok || src.ID != tc.want {
+					t.Fatalf("display %d: %s resolved to %+v, %v", i, tc.keys, src, ok)
+				}
+			}
+		})
+	}
+	// Offline cached inputs remain available to configure, but a shortcut
+	// must leave the selected input untouched and explain why it failed.
+	for _, sync := range []bool{false, true} {
+		s.prefs.SyncDisplays = sync
+		s.notice = ""
+		bindings["Ctrl+W"].run(s)
+		if s.notice == "" {
+			t.Fatal("missing offline feedback")
+		}
+		for _, o := range s.outputs {
+			if o.input != 0 {
+				t.Fatal("offline shortcut changed selection")
+			}
+		}
+	}
+}
+
+func TestAmbiguousLegacyInputShortcut(t *testing.T) {
+	p, _ := twoDisplays(t)
+	s := p.s
+	s.prefs.Shortcuts = map[string]string{"input-15": "Ctrl+W", "input-17": "Ctrl+W"}
+	for _, o := range s.outputs {
+		o.link = nil
+		o.ddcInputs = []mitv.Source{{ID: 15, Name: "DP"}, {ID: 17, Name: "HDMI1"}}
+	}
+	if _, ok := s.inputForShortcut("Ctrl+W"); ok || s.notice == "" {
+		t.Fatal("ambiguous legacy binding guessed a target")
+	}
+	s.setKeys(s.inputShortcut(s.ddcInputs[1]).id, "Ctrl+W")
+	if src, ok := s.inputForShortcut("Ctrl+W"); !ok || src.ID != 17 {
+		t.Fatal("recording did not resolve ambiguity")
+	}
+	s.on(s.outputs[1], func() {
+		if _, ok := s.inputForShortcut("Ctrl+W"); ok {
+			t.Fatal("recording changed another display's mapping")
+		}
+	})
+	s.setKeys(s.inputShortcut(s.ddcInputs[1]).id, "")
+	if _, ok := s.inputForShortcut("Ctrl+W"); ok {
+		t.Fatal("cleared keys fell back to a legacy binding")
+	}
+}
+
+func TestDDCInputsSurviveReconnectAndRestart(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	m := display.Monitor{Key: "pg", Name: "PG27UQR"}
+	s.output = s.newOutput(m)
+	s.outputs = []*output{s.output}
+	s.ddc = &display.DDC{}
+	s.prefs.Shortcuts = map[string]string{"input-15": "Ctrl+W", "input-17": "Ctrl+M"}
+	s.applyDDC(ddcReading{inputs: []mitv.Source{{ID: 15, Name: "DP"}, {ID: 17, Name: "HDMI 1"}}})
+	if !s.ddcInputsRead {
+		t.Fatal("successful capability read was not recorded")
+	}
+	s.prefs.path = filepath.Join(t.TempDir(), "settings.json")
+	s.save()
+	data, err := os.ReadFile(s.prefs.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, restart := range []bool{false, true} {
+		if restart {
+			s.prefs = &settings{}
+			if err := json.Unmarshal(data, s.prefs); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s.output = s.newOutput(m)
+		s.outputs = []*output{s.output}
+		s.applyDDC(ddcReading{}) // reconnect's first probe fails
+		if len(s.panelShortcuts()) != len(shortcuts)+2 || s.ddcInputsRead {
+			t.Fatalf("restart=%v: shortcuts lost or cached inputs treated as a fresh read", restart)
+		}
+		if s.sources()[0].Name != "DP" || s.sources()[1].Name != "HDMI 1" {
+			t.Fatalf("wrong restored input labels: %v", s.sources())
+		}
+		for _, sc := range s.panelShortcuts()[len(shortcuts):] {
+			if s.prefs.keys(sc) == "" {
+				t.Fatalf("lost keys for %s", sc.id)
+			}
+		}
+		if len(s.newOutput(display.Monitor{Key: "other"}).ddcInputs) != 0 {
+			t.Fatal("input cache leaked to another display")
+		}
 	}
 }

@@ -649,12 +649,12 @@ func TestInputShortcut(t *testing.T) {
 	tt.Frame()
 	tt.Key(ui.Ctrl|ui.Alt, ui.Key2)
 	tt.Frame()
-	if got := s.prefs.Shortcuts["input-24"]; got != "Ctrl+Alt+2" {
+	if got := s.prefs.Shortcuts[s.inputShortcut(mitv.Source{ID: 24}).id]; got != "Ctrl+Alt+2" {
 		t.Fatalf("HDMI2's keys %q", got)
 	}
 	var bound shortcut
 	for _, sc := range s.boundShortcuts() {
-		if sc.id == "input-24" {
+		if sc.keys == "Ctrl+Alt+2" {
 			bound = sc
 		}
 	}
@@ -669,8 +669,8 @@ func TestInputShortcut(t *testing.T) {
 	}
 	s.ddcInputs = []mitv.Source{{ID: 24, Name: "HDMI2"}}
 	bound.run(s)
-	if s.input != 24 {
-		t.Errorf("input %d after HDMI2's shortcut", s.input)
+	if s.input != 0 {
+		t.Errorf("LAN binding incorrectly applied to DDC input: %d", s.input)
 	}
 
 	s.prefs.Shortcuts = nil
