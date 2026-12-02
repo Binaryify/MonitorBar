@@ -1420,3 +1420,25 @@ func RestoreDefaultsNote() string { return In(i18n.Locale()).RestoreDefaultsNote
 func (msgs Messages) RestoreDefaultsNote() string {
 	return Catalog.Format(msgs.locale, "restoreDefaultsNote", nil)
 }
+
+// NoticeInputUnavailable says "{name}: display control is not ready. Try again after reconnecting."
+// in the language the app shows.
+func NoticeInputUnavailable(name string) string {
+	return In(i18n.Locale()).NoticeInputUnavailable(name)
+}
+
+// NoticeInputUnavailable says "{name}: display control is not ready. Try again after reconnecting."
+// in the language of msgs.
+func (msgs Messages) NoticeInputUnavailable(name string) string {
+	return Catalog.Format(msgs.locale, "noticeInputUnavailable", map[string]any{"name": name})
+}
+
+// NoticeInputAmbiguous says "{name}: this shortcut has multiple input targets. Record it again for the intended input."
+// in the language the app shows.
+func NoticeInputAmbiguous(name string) string { return In(i18n.Locale()).NoticeInputAmbiguous(name) }
+
+// NoticeInputAmbiguous says "{name}: this shortcut has multiple input targets. Record it again for the intended input."
+// in the language of msgs.
+func (msgs Messages) NoticeInputAmbiguous(name string) string {
+	return Catalog.Format(msgs.locale, "noticeInputAmbiguous", map[string]any{"name": name})
+}

@@ -190,6 +190,7 @@ type output struct {
 	brightness    float64 // hardware %, meaningful when hasBrightness
 	hasBrightness bool
 	ddcInputs     []mitv.Source
+	ddcInputsRead bool // capabilities read successfully on this connection
 	ddcVolume     bool
 	controls      []control
 	maxima        map[byte]int // the range of each VCP code
@@ -595,6 +596,10 @@ func (s *store) lanByHost(host string) *lanMonitor {
 }
 
 func (s *store) selectInput(src mitv.Source) {
+	if s.link == nil && s.ddc == nil {
+		s.notice = locales.NoticeInputUnavailable(s.monitor.Name)
+		return
+	}
 	s.input = src.ID
 	link := s.link
 	if link == nil {
@@ -722,6 +727,7 @@ func (s *store) probeDDC() {
 		return
 	}
 	s.probingDDC = true
+	s.ddcInputsRead = false
 	if old := s.ddc; old != nil {
 		s.ddc = nil
 		go old.Close()
@@ -779,7 +785,7 @@ func readDDC(d *display.DDC, model string, all bool) ddcReading {
 
 func (s *store) applyDDC(r ddcReading) {
 	if s.ddc == nil {
-		s.hasBrightness, s.ddcVolume, s.ddcInputs, s.controls = false, false, nil, nil
+		s.hasBrightness, s.ddcVolume, s.controls = false, false, nil
 		return
 	}
 	if s.maxima == nil {
@@ -814,7 +820,19 @@ func (s *store) applyDDC(r ddcReading) {
 	if _, ok := r.values[display.VCPBrightness]; ok {
 		s.hasBrightness = true
 	}
-	s.ddcInputs = r.inputs
+	// A monitor waking up may answer values before its capability string.
+	// Keep inputs already learned for this display until it lists them again.
+	if len(r.inputs) > 0 {
+		s.ddcInputs, s.ddcInputsRead = slices.Clone(r.inputs), true
+		ids := make([]int, len(r.inputs))
+		for i, src := range r.inputs {
+			ids[i] = src.ID
+		}
+		d := s.prefs.display(s.monitor.Key)
+		if !slices.Equal(d.DDCInputs, ids) {
+			d.DDCInputs, s.dirty = ids, true
+		}
+	}
 	s.applyInput(r)
 	s.controls = nil
 	for _, c := range controlCatalog {
@@ -844,12 +862,17 @@ func (s *store) applyInput(r ddcReading) {
 // refreshDDC rereads the values the monitor's own buttons may have changed.
 func (s *store) refreshDDC() {
 	d := s.ddc
-	if d == nil || s.probingDDC {
+	if s.probingDDC {
+		return
+	}
+	if d == nil {
+		s.probeDDC()
 		return
 	}
 	o, model := s.output, s.monitor.Name
+	all := !s.ddcInputsRead
 	go func() {
-		r := readDDC(d, model, false)
+		r := readDDC(d, model, all)
 		s.post(func() {
 			if o.ddc == d {
 				s.on(o, func() { s.applyDDC(r) })
@@ -1128,6 +1151,17 @@ func (s *store) sleepDisplay() { _ = display.SleepNow() }
 
 // MARK: Lifecycle
 
+// newOutput restores learned inputs even while a reconnected display's DDC
+// channel is not ready. Capability reads can replace them once it responds.
+func (s *store) newOutput(m display.Monitor) *output {
+	d := s.prefs.display(m.Key)
+	o := &output{monitor: m, lastBuiltin: -1, soft: d.SoftBrightness, warmth: d.Warmth}
+	for _, id := range d.DDCInputs {
+		o.ddcInputs = append(o.ddcInputs, mitv.Source{ID: id, Name: display.InputNameFor(m.Name, id)})
+	}
+	return o
+}
+
 // refreshDisplay reads the displays anew. Those still there keep their
 // state; the panel stays on the one it showed while it is there.
 func (s *store) refreshDisplay() {
@@ -1139,12 +1173,11 @@ func (s *store) refreshDisplay() {
 	outputs := make([]*output, 0, len(monitors))
 	for _, m := range monitors {
 		i := slices.IndexFunc(s.outputs, func(o *output) bool { return o.monitor.Key == m.Key })
-		o := &output{lastBuiltin: -1}
+		var o *output
 		if i >= 0 {
 			o = s.outputs[i]
 		} else {
-			d := s.prefs.display(m.Key)
-			o.soft, o.warmth = d.SoftBrightness, d.Warmth
+			o = s.newOutput(m)
 		}
 		o.monitor, o.modes = m, m.Modes()
 		o.current, o.hasCurrent = m.CurrentMode()

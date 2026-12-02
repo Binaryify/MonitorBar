@@ -136,5 +136,21 @@
   "noticeSwitching": "显示器正在切换到 {mode}，屏幕会黑几秒",
   "noticeLoginFailed": "登录项设置失败：{error}",
   "restoreDefaults": "恢复默认",
-  "restoreDefaultsNote": "恢复每台显示器首次记录的画面，而非出厂设置"
+  "restoreDefaultsNote": "恢复每台显示器首次记录的画面，而非出厂设置",
+  "noticeInputUnavailable": "{name}：显示器控制连接未就绪，请连接恢复后重试",
+  "@noticeInputUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeInputAmbiguous": "{name}：此快捷键对应多个输入源，请为目标输入重新设置快捷键",
+  "@noticeInputAmbiguous": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
