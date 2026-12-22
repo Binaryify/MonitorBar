@@ -17,6 +17,14 @@ const (
 	VCPInput      byte = 0x60
 	VCPVolume     byte = 0x62
 	VCPSharpness  byte = 0x87
+	VCPPower      byte = 0xD6
+)
+
+// VCPPower's values: on, and off as with no signal (DPM off), from which
+// most monitors still come back over DDC/CI, unlike from a hard power off.
+const (
+	PowerOn  = 1
+	PowerOff = 4
 )
 
 // ddcTransport is what each platform implements: blocking DDC/CI reads and

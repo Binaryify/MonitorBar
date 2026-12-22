@@ -136,6 +136,7 @@ type store struct {
 	recording     string
 	held          string                 // the shortcut whose keys are held, repeating it
 	keyHeld       func(keys string) bool // whether keys are still down, fixed in tests
+	sleepNow      func() error           // turns the displays off, fixed in tests
 	// onAdjust shows the HUD for a level a key just set.
 	onAdjust func(hudKind)
 	// The media keys: taken where the user asked and macOS allows.
@@ -194,6 +195,7 @@ type output struct {
 	ddcVolume     bool
 	controls      []control
 	maxima        map[byte]int // the range of each VCP code
+	poweredOff    bool         // turned off over DDC/CI by MonitorBar
 
 	// Following the built-in display: its brightness last seen (-1 before
 	// any), and the backlight being eased toward.
@@ -257,6 +259,7 @@ func newStore() *store {
 		registered:    map[string]string{},
 		audioRoute:    display.CurrentAudioRoute,
 		keyHeld:       keystate.Held,
+		sleepNow:      display.SleepNow,
 		onAdjust:      func(hudKind) {},
 	}
 	s.dayStart, s.nightStart = parseClock(s.prefs.DayStart, 7*60), parseClock(s.prefs.NightStart, 19*60)
@@ -1126,7 +1129,49 @@ func (s *store) setCompetitive(on bool) {
 	}()
 }
 
-func (s *store) sleepDisplay() { _ = display.SleepNow() }
+// sleepDisplay puts the displays to sleep or, as the user chose, turns the
+// display shown, or every one in sync, off over DDC/CI or the LAN remote,
+// and on again.
+func (s *store) sleepDisplay() {
+	if !s.prefs.PowerOff {
+		_ = s.sleepNow()
+		return
+	}
+	if s.ddc == nil && s.link == nil {
+		s.notice = locales.NoticeNoPowerOff()
+		return
+	}
+	off := !s.poweredOff
+	s.each(func() { s.setPower(off) })
+}
+
+// setPower turns the display off or on: over DDC/CI when it answers it, else
+// with the LAN remote's power key, as REDMI displays have no DDC/CI. The
+// key toggles; a display whose Wi-Fi went down with it can't hear it, and
+// keeps the state it had.
+func (s *store) setPower(off bool) {
+	switch {
+	case s.ddc != nil:
+		value := display.PowerOn
+		if off {
+			value = display.PowerOff
+		}
+		s.ddc.Set(display.VCPPower, value)
+	case s.link != nil:
+		o, link := s.output, s.link
+		go func() {
+			if link.Press("power") != nil {
+				s.post(func() {
+					o.poweredOff = !off
+					s.notice = locales.NoticePowerFailed()
+				})
+			}
+		}()
+	default:
+		return
+	}
+	s.poweredOff = off
+}
 
 // MARK: Lifecycle
 

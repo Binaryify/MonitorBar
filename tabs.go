@@ -71,17 +71,23 @@ func (p *panel) hero(c *ui.Context) {
 			caption = locales.ModeHiDPI(m.PixelWidth, m.PixelHeight, m.RefreshRate)
 		}
 	}
+	w, h := monitorPreviewSize(s.current)
+	fontSize := float32(22)
+	if w < h {
+		fontSize = 16
+	}
 	ui.Column(c).Children(func() {
 		// A soft elliptical glow under the screen, brighter as the picture is.
-		ui.Column(c).Height(186).AlignItems(ui.Center).Justify(ui.Center).Draw(func(pt *ui.Painter, r ui.Rect) {
-			oval := ui.Rect{X: r.X + r.W/2 - 125, Y: r.Y + r.H/2 - 44, W: 250, H: 100}
+		ui.Column(c).Height(h + 35).AlignItems(ui.Center).Justify(ui.Center).Draw(func(pt *ui.Painter, r ui.Rect) {
+			glowW, glowH := w-18, h*0.66
+			oval := ui.Rect{X: r.X + (r.W-glowW)/2, Y: r.Y + (r.H-glowH)/2, W: glowW, H: glowH}
 			pt.Shadow(oval, 50, 0, 0, 50, 6, accent.Alpha(0.1+0.26*glow))
 		}).Children(func() {
-			ui.Box(c).Size(268, 151).Radius(8).Padding(4).Background(ui.RGB(4, 4, 4)).Border(0.8, ui.RGBA(255, 255, 255, 0.16)).Children(func() {
+			ui.Box(c).Size(w, h).Radius(8).Padding(4).Background(ui.RGB(4, 4, 4)).Border(0.8, ui.RGBA(255, 255, 255, 0.16)).Children(func() {
 				ui.Column(c).Fill().Radius(5).Center().Gap(5).
 					Gradient(accent.Alpha(0.05+0.3*glow), ui.RGB(0, 0, 0), 135).Children(func() {
-					ui.Text(c, title).TextColor(ui.RGB(240, 240, 240)).FontSize(22).FontWeight(600).LetterSpacing(-0.4).FontFeatures("tnum")
-					ui.Text(c, caption).FontSize(10).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.6))
+					ui.Text(c, title).TextColor(ui.RGB(240, 240, 240)).FontSize(fontSize).FontWeight(600).LetterSpacing(-0.4).FontFeatures("tnum")
+					ui.Text(c, caption).MaxWidth(w - 20).TextAlign(ui.Center).FontSize(10).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.6))
 				})
 			})
 			ui.Box(c).Size(30, 18).Gradient(ui.RGB(51, 51, 51), ui.RGB(26, 26, 26), 180)
@@ -293,23 +299,53 @@ func (p *panel) shortcuts(c *ui.Context) {
 			}
 			ui.Text(c, fmt.Sprint(int(step))).FontSize(11)
 		})
+		p.sleepMode(c)
 		if mediakeys.Supported {
 			p.mediaKeys(c)
 		}
 	})
 }
 
+// sleepMode chooses what the power button and its shortcut do: the system's
+// display sleep, or turning the display off over DDC/CI (#26).
+func (p *panel) sleepMode(c *ui.Context) {
+	s := p.s
+	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, locales.SleepMode()).FontSize(11).Grow(1)
+		for _, power := range []bool{false, true} {
+			label := locales.SleepModeSleep()
+			if power {
+				label = locales.SleepModePower()
+			}
+			e := chip(c.Key(label), s.prefs.PowerOff == power).Height(26).PaddingX(12)
+			e.Children(func() { ui.Text(c, label).FontSize(11).FontWeight(500).SingleLine() })
+			if e.Clicked() && s.prefs.PowerOff != power {
+				s.prefs.PowerOff, s.dirty = power, true
+			}
+		}
+	})
+	note := locales.SleepModeSleepNote()
+	if s.prefs.PowerOff {
+		note = locales.SleepModePowerNote()
+	}
+	ui.Text(c, note).FontSize(10).TextColor(c.Theme().TextMuted)
+}
+
 // mediaKeys is the advanced choice to take the keyboard's brightness and
 // volume keys, which needs the Accessibility permission.
 func (p *panel) mediaKeys(c *ui.Context) {
 	s := p.s
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.MediaKeys()).FontSize(11).Grow(1)
-		on := s.prefs.MediaKeys
-		if ui.Switch(c.Key("media-keys"), &on).Label(locales.MediaKeys()).Changed() {
-			s.setMediaKeys(on)
-		}
-	})
+	keySwitch := func(key, label string, pref *bool) {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, label).FontSize(11).Grow(1)
+			on := *pref
+			if ui.Switch(c.Key(key), &on).Label(label).Changed() {
+				s.setMediaKeys(pref, on)
+			}
+		})
+	}
+	keySwitch("brightness-keys", locales.BrightnessKeys(), &s.prefs.BrightnessKeys)
+	keySwitch("volume-keys", locales.VolumeKeys(), &s.prefs.VolumeKeys)
 	if !s.mediaKeysDenied {
 		ui.Text(c, locales.MediaKeysNote()).
 			FontSize(10).TextColor(c.Theme().TextMuted)
@@ -596,4 +632,16 @@ func weekday(day string) string {
 		return locales.Today()
 	}
 	return i18n.FormatDate(i18n.Locale(), t, i18n.DateOptions{Skeleton: "EEE"})
+}
+
+func monitorPreviewSize(m display.Mode) (float32, float32) {
+	w, h := m.PixelWidth, m.PixelHeight
+	if w <= 0 || h <= 0 {
+		w, h = m.Width, m.Height
+	}
+	if w <= 0 || h <= 0 {
+		return 268, 151
+	}
+	scale := float32(268) / float32(max(w, h))
+	return float32(w) * scale, float32(h) * scale
 }
