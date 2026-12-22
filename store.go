@@ -1128,13 +1128,14 @@ func (s *store) setCompetitive(on bool) {
 }
 
 // sleepDisplay puts the displays to sleep or, as the user chose, turns the
-// display shown, or every one in sync, off over DDC/CI, and on again.
+// display shown, or every one in sync, off over DDC/CI or the LAN remote,
+// and on again.
 func (s *store) sleepDisplay() {
 	if !s.prefs.PowerOff {
 		_ = s.sleepNow()
 		return
 	}
-	if s.ddc == nil {
+	if s.ddc == nil && s.link == nil {
 		s.notice = locales.NoticeNoPowerOff()
 		return
 	}
@@ -1142,16 +1143,32 @@ func (s *store) sleepDisplay() {
 	s.each(func() { s.setPower(off) })
 }
 
+// setPower turns the display off or on: over DDC/CI when it answers it, else
+// with the LAN remote's power key, as REDMI displays have no DDC/CI. The
+// key toggles; a display whose Wi-Fi went down with it can't hear it, and
+// keeps the state it had.
 func (s *store) setPower(off bool) {
-	if s.ddc == nil {
+	switch {
+	case s.ddc != nil:
+		value := display.PowerOn
+		if off {
+			value = display.PowerOff
+		}
+		s.ddc.Set(display.VCPPower, value)
+	case s.link != nil:
+		o, link := s.output, s.link
+		go func() {
+			if link.Press("power") != nil {
+				s.post(func() {
+					o.poweredOff = !off
+					s.notice = locales.NoticePowerFailed()
+				})
+			}
+		}()
+	default:
 		return
 	}
 	s.poweredOff = off
-	value := display.PowerOn
-	if off {
-		value = display.PowerOff
-	}
-	s.ddc.Set(display.VCPPower, value)
 }
 
 // MARK: Lifecycle

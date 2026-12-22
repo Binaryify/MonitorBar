@@ -529,7 +529,8 @@ func TestSleepShortcut(t *testing.T) {
 }
 
 // The power button sleeps the displays, or, once the user chooses to power
-// them off, does it over DDC/CI, telling when the display has none (#26).
+// them off, does it over DDC/CI or the LAN remote, telling when the display
+// has neither (#26).
 func TestSleepMode(t *testing.T) {
 	p, _ := testPanel(t)
 	s := p.s
@@ -556,9 +557,15 @@ func TestSleepMode(t *testing.T) {
 	if !s.prefs.PowerOff || !s.dirty {
 		t.Fatal("choosing 断电 kept the sleep mode")
 	}
-	s.sleepDisplay() // the display has no DDC/CI
-	if slept != 1 || s.poweredOff || s.notice != "这台显示器不支持 DDC/CI，无法断电，可改用「息屏」" {
-		t.Errorf("power off without DDC/CI: slept %d, off %v, notice %q", slept, s.poweredOff, s.notice)
+	s.sleepDisplay() // the LAN remote's power key, as the display has no DDC/CI
+	tt.Frame()
+	if slept != 1 || !s.poweredOff || !tt.HasText("开启显示器") {
+		t.Errorf("power off over the LAN: slept %d, off %v", slept, s.poweredOff)
+	}
+	s.poweredOff, s.link = false, nil // neither DDC/CI nor the LAN remote
+	s.sleepDisplay()
+	if s.poweredOff || s.notice != "这台显示器既不支持 DDC/CI，也没有局域网遥控，无法断电，可改用「息屏」" {
+		t.Errorf("power off with neither: off %v, notice %q", s.poweredOff, s.notice)
 	}
 }
 

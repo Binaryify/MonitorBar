@@ -929,11 +929,11 @@ func (msgs Messages) SleepModeSleepNote() string {
 	return Catalog.Format(msgs.locale, "sleepModeSleepNote", nil)
 }
 
-// SleepModePowerNote says "The display turns off over DDC/CI and keys don't wake it; the shortcut or the power button again turns it on. A few d…"
+// SleepModePowerNote says "The display turns off over DDC/CI or the HyperOS remote and keys don't wake it; the shortcut or the power button agai…"
 // in the language the app shows.
 func SleepModePowerNote() string { return In(i18n.Locale()).SleepModePowerNote() }
 
-// SleepModePowerNote says "The display turns off over DDC/CI and keys don't wake it; the shortcut or the power button again turns it on. A few d…"
+// SleepModePowerNote says "The display turns off over DDC/CI or the HyperOS remote and keys don't wake it; the shortcut or the power button agai…"
 // in the language of msgs.
 func (msgs Messages) SleepModePowerNote() string {
 	return Catalog.Format(msgs.locale, "sleepModePowerNote", nil)
@@ -1369,14 +1369,24 @@ func (msgs Messages) NoticeVolumeFailed() string {
 	return Catalog.Format(msgs.locale, "noticeVolumeFailed", nil)
 }
 
-// NoticeNoPowerOff says "This display doesn't answer DDC/CI, so it can't be powered off: choose Sleep instead"
+// NoticeNoPowerOff says "This display has neither DDC/CI nor a LAN remote, so it can't be powered off: choose Sleep instead"
 // in the language the app shows.
 func NoticeNoPowerOff() string { return In(i18n.Locale()).NoticeNoPowerOff() }
 
-// NoticeNoPowerOff says "This display doesn't answer DDC/CI, so it can't be powered off: choose Sleep instead"
+// NoticeNoPowerOff says "This display has neither DDC/CI nor a LAN remote, so it can't be powered off: choose Sleep instead"
 // in the language of msgs.
 func (msgs Messages) NoticeNoPowerOff() string {
 	return Catalog.Format(msgs.locale, "noticeNoPowerOff", nil)
+}
+
+// NoticePowerFailed says "The display didn't respond: it may need its own power button"
+// in the language the app shows.
+func NoticePowerFailed() string { return In(i18n.Locale()).NoticePowerFailed() }
+
+// NoticePowerFailed says "The display didn't respond: it may need its own power button"
+// in the language of msgs.
+func (msgs Messages) NoticePowerFailed() string {
+	return Catalog.Format(msgs.locale, "noticePowerFailed", nil)
 }
 
 // NoticeUpdateCheckFailed says "Couldn't check for updates: no network, or GitHub can't be reached"
