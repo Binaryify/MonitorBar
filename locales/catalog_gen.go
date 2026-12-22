@@ -197,6 +197,16 @@ func (msgs Messages) SleepDisplay() string {
 	return Catalog.Format(msgs.locale, "sleepDisplay", nil)
 }
 
+// TurnOnDisplay says "Turn On Display"
+// in the language the app shows.
+func TurnOnDisplay() string { return In(i18n.Locale()).TurnOnDisplay() }
+
+// TurnOnDisplay says "Turn On Display"
+// in the language of msgs.
+func (msgs Messages) TurnOnDisplay() string {
+	return Catalog.Format(msgs.locale, "turnOnDisplay", nil)
+}
+
 // MonitorUnnamed says "Display"
 // in the language the app shows.
 func MonitorUnnamed() string { return In(i18n.Locale()).MonitorUnnamed() }
@@ -879,6 +889,56 @@ func (msgs Messages) VolumeStep() string {
 	return Catalog.Format(msgs.locale, "volumeStep", nil)
 }
 
+// SleepMode says "Turn off by"
+// in the language the app shows.
+func SleepMode() string { return In(i18n.Locale()).SleepMode() }
+
+// SleepMode says "Turn off by"
+// in the language of msgs.
+func (msgs Messages) SleepMode() string {
+	return Catalog.Format(msgs.locale, "sleepMode", nil)
+}
+
+// SleepModeSleep says "Sleep"
+// in the language the app shows.
+func SleepModeSleep() string { return In(i18n.Locale()).SleepModeSleep() }
+
+// SleepModeSleep says "Sleep"
+// in the language of msgs.
+func (msgs Messages) SleepModeSleep() string {
+	return Catalog.Format(msgs.locale, "sleepModeSleep", nil)
+}
+
+// SleepModePower says "Power off"
+// in the language the app shows.
+func SleepModePower() string { return In(i18n.Locale()).SleepModePower() }
+
+// SleepModePower says "Power off"
+// in the language of msgs.
+func (msgs Messages) SleepModePower() string {
+	return Catalog.Format(msgs.locale, "sleepModePower", nil)
+}
+
+// SleepModeSleepNote says "The system turns every screen off; any key or mouse move wakes them"
+// in the language the app shows.
+func SleepModeSleepNote() string { return In(i18n.Locale()).SleepModeSleepNote() }
+
+// SleepModeSleepNote says "The system turns every screen off; any key or mouse move wakes them"
+// in the language of msgs.
+func (msgs Messages) SleepModeSleepNote() string {
+	return Catalog.Format(msgs.locale, "sleepModeSleepNote", nil)
+}
+
+// SleepModePowerNote says "The display turns off over DDC/CI or the HyperOS remote and keys don't wake it; the shortcut or the power button agai…"
+// in the language the app shows.
+func SleepModePowerNote() string { return In(i18n.Locale()).SleepModePowerNote() }
+
+// SleepModePowerNote says "The display turns off over DDC/CI or the HyperOS remote and keys don't wake it; the shortcut or the power button agai…"
+// in the language of msgs.
+func (msgs Messages) SleepModePowerNote() string {
+	return Catalog.Format(msgs.locale, "sleepModePowerNote", nil)
+}
+
 // BrightnessKeys says "Use the keyboard's brightness keys"
 // in the language the app shows.
 func BrightnessKeys() string { return In(i18n.Locale()).BrightnessKeys() }
@@ -1317,6 +1377,26 @@ func NoticeVolumeFailed() string { return In(i18n.Locale()).NoticeVolumeFailed()
 // in the language of msgs.
 func (msgs Messages) NoticeVolumeFailed() string {
 	return Catalog.Format(msgs.locale, "noticeVolumeFailed", nil)
+}
+
+// NoticeNoPowerOff says "This display has neither DDC/CI nor a LAN remote, so it can't be powered off: choose Sleep instead"
+// in the language the app shows.
+func NoticeNoPowerOff() string { return In(i18n.Locale()).NoticeNoPowerOff() }
+
+// NoticeNoPowerOff says "This display has neither DDC/CI nor a LAN remote, so it can't be powered off: choose Sleep instead"
+// in the language of msgs.
+func (msgs Messages) NoticeNoPowerOff() string {
+	return Catalog.Format(msgs.locale, "noticeNoPowerOff", nil)
+}
+
+// NoticePowerFailed says "The display didn't respond: it may need its own power button"
+// in the language the app shows.
+func NoticePowerFailed() string { return In(i18n.Locale()).NoticePowerFailed() }
+
+// NoticePowerFailed says "The display didn't respond: it may need its own power button"
+// in the language of msgs.
+func (msgs Messages) NoticePowerFailed() string {
+	return Catalog.Format(msgs.locale, "noticePowerFailed", nil)
 }
 
 // NoticeUpdateCheckFailed says "Couldn't check for updates: no network, or GitHub can't be reached"

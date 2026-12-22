@@ -1,8 +1,10 @@
 package mitv
 
 import (
+	"net"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestNamedMonitor(t *testing.T) {
@@ -51,5 +53,24 @@ func TestCompetitiveSteps(t *testing.T) {
 		if !slices.Equal(keys, want) {
 			t.Errorf("competitiveSteps(%v) = %v, want %v", on, keys, want)
 		}
+	}
+}
+
+func TestWake(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := ln.Addr().String()
+	if !wake(open, time.Second, 100*time.Millisecond) {
+		t.Errorf("wake(%s) = false for a listening address", open)
+	}
+	ln.Close() // now refused
+	start := time.Now()
+	if wake(open, 300*time.Millisecond, 100*time.Millisecond) {
+		t.Errorf("wake(%s) = true for a closed address", open)
+	}
+	if took := time.Since(start); took < 300*time.Millisecond || took > time.Second {
+		t.Errorf("wake on a closed address took %v, want about 300ms", took)
 	}
 }

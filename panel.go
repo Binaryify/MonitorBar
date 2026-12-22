@@ -153,7 +153,11 @@ func (p *panel) header(c *ui.Context) {
 				mygo.App.Quit()
 			}
 		})
-		power := ui.Box(c).Size(32, 32).Radius(16).Center().Cursor(ui.CursorPointer).Tooltip(locales.SleepDisplay()).Label(locales.SleepDisplay())
+		label := locales.SleepDisplay()
+		if s.prefs.PowerOff && s.poweredOff {
+			label = locales.TurnOnDisplay()
+		}
+		power := ui.Box(c).Size(32, 32).Radius(16).Center().Cursor(ui.CursorPointer).Tooltip(label).Label(label)
 		power.Background(ui.RGBA(255, 255, 255, 0.07))
 		if power.Hovered() {
 			power.Background(ui.RGBA(255, 255, 255, 0.12))

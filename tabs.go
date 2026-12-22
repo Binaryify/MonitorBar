@@ -293,10 +293,36 @@ func (p *panel) shortcuts(c *ui.Context) {
 			}
 			ui.Text(c, fmt.Sprint(int(step))).FontSize(11)
 		})
+		p.sleepMode(c)
 		if mediakeys.Supported {
 			p.mediaKeys(c)
 		}
 	})
+}
+
+// sleepMode chooses what the power button and its shortcut do: the system's
+// display sleep, or turning the display off over DDC/CI (#26).
+func (p *panel) sleepMode(c *ui.Context) {
+	s := p.s
+	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, locales.SleepMode()).FontSize(11).Grow(1)
+		for _, power := range []bool{false, true} {
+			label := locales.SleepModeSleep()
+			if power {
+				label = locales.SleepModePower()
+			}
+			e := chip(c.Key(label), s.prefs.PowerOff == power).Height(26).PaddingX(12)
+			e.Children(func() { ui.Text(c, label).FontSize(11).FontWeight(500).SingleLine() })
+			if e.Clicked() && s.prefs.PowerOff != power {
+				s.prefs.PowerOff, s.dirty = power, true
+			}
+		}
+	})
+	note := locales.SleepModeSleepNote()
+	if s.prefs.PowerOff {
+		note = locales.SleepModePowerNote()
+	}
+	ui.Text(c, note).FontSize(10).TextColor(muted)
 }
 
 // mediaKeys is the advanced choice to take the keyboard's brightness and

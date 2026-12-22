@@ -26,6 +26,7 @@
   "menuAbout": "About MonitorBar",
   "menuQuit": "Quit MonitorBar",
   "sleepDisplay": "Turn Off Display",
+  "turnOnDisplay": "Turn On Display",
   "monitorUnnamed": "Display",
   "captionExternal": "External display",
   "aboutDetail": "Switch inputs, set the brightness and color temperature, the resolution, and see your screen time.",
@@ -156,6 +157,11 @@
   },
   "showHud": "Show the level as keys change it",
   "volumeStep": "Volume step",
+  "sleepMode": "Turn off by",
+  "sleepModeSleep": "Sleep",
+  "sleepModePower": "Power off",
+  "sleepModeSleepNote": "The system turns every screen off; any key or mouse move wakes them",
+  "sleepModePowerNote": "The display turns off over DDC/CI or the HyperOS remote and keys don't wake it; the shortcut or the power button again turns it on. Some displays stop answering once off, such as a HyperOS display whose Wi-Fi goes off with it, and need their own button",
   "brightnessKeys": "Use the keyboard's brightness keys",
   "volumeKeys": "Use the keyboard's volume keys",
   "mediaKeysNote": "Advanced: F1/F2 without fn set the external brightness, and F10/F11/F12 mute it and set its volume while the sound plays on it. Needs the Accessibility permission.",
@@ -311,6 +317,8 @@
     }
   },
   "noticeVolumeFailed": "Couldn't set the volume: the display didn't respond",
+  "noticeNoPowerOff": "This display has neither DDC/CI nor a LAN remote, so it can't be powered off: choose Sleep instead",
+  "noticePowerFailed": "The display didn't respond: it may need its own power button",
   "noticeUpdateCheckFailed": "Couldn't check for updates: no network, or GitHub can't be reached",
   "noticeUpToDate": "MonitorBar {version} is the latest version",
   "@noticeUpToDate": {

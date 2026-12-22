@@ -492,6 +492,83 @@ func TestRecordShortcut(t *testing.T) {
 	}
 }
 
+// Turning the displays off gets a shortcut, with no keys until recorded,
+// that waits for its keys to go up: their release would wake them (#26).
+func TestSleepShortcut(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	slept := 0
+	s.sleepNow = func() error { slept++; return nil }
+	s.keyHeld = func(string) bool { return true }
+	tt := newTester(p)
+	if err := tt.Click("画面"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("立即熄屏") || tt.Click("立即熄屏快捷键") != nil {
+		t.Fatalf("no shortcut to turn the display off in %q", tt.Texts())
+	}
+	s.record("")
+	var sleep shortcut
+	for _, sc := range s.boundShortcuts() {
+		if sc.id == "sleepDisplay" {
+			sleep = sc
+		}
+	}
+	if sleep.run == nil || s.prefs.keys(sleep) != "" {
+		t.Fatalf("sleep shortcut %+v", sleep)
+	}
+	s.press(sleep, "Ctrl+Alt+L")
+	if slept != 0 || s.held != "sleepDisplay" {
+		t.Errorf("slept %d times, held %q with the keys still down", slept, s.held)
+	}
+	sleep.run(s)
+	if slept != 1 {
+		t.Errorf("slept %d times after the shortcut ran", slept)
+	}
+}
+
+// The power button sleeps the displays, or, once the user chooses to power
+// them off, does it over DDC/CI or the LAN remote, telling when the display
+// has neither (#26).
+func TestSleepMode(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	slept := 0
+	s.sleepNow = func() error { slept++; return nil }
+	tt := newTester(p)
+	if err := tt.Click("画面"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("系统熄屏，所有屏幕一起关闭，按任意键或移动鼠标唤醒") {
+		t.Fatalf("no note on sleeping in %q", tt.Texts())
+	}
+	s.sleepDisplay()
+	if slept != 1 {
+		t.Fatalf("slept %d times in sleep mode", slept)
+	}
+	tt.Scroll(panelWidth/2, 300, 0, 1000) // the card ends below the panel
+	tt.Frame()
+	if err := tt.Click("断电"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !s.prefs.PowerOff || !s.dirty {
+		t.Fatal("choosing 断电 kept the sleep mode")
+	}
+	s.sleepDisplay() // the LAN remote's power key, as the display has no DDC/CI
+	tt.Frame()
+	if slept != 1 || !s.poweredOff || !tt.HasText("开启显示器") {
+		t.Errorf("power off over the LAN: slept %d, off %v", slept, s.poweredOff)
+	}
+	s.poweredOff, s.link = false, nil // neither DDC/CI nor the LAN remote
+	s.sleepDisplay()
+	if s.poweredOff || s.notice != "这台显示器既不支持 DDC/CI，也没有局域网遥控，无法断电，可改用「息屏」" {
+		t.Errorf("power off with neither: off %v, notice %q", s.poweredOff, s.notice)
+	}
+}
+
 // The media keys step the external display; macOS keeps the keys where the
 // display can't take them, and a MacBook's own display shares the
 // brightness keys.
