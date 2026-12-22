@@ -364,5 +364,21 @@
   "menuTheme": "Appearance",
   "themeSystem": "System Default",
   "themeLight": "Light",
-  "themeDark": "Dark"
+  "themeDark": "Dark",
+  "noticeInputUnavailable": "{name}: display control is not ready. Try again after reconnecting.",
+  "@noticeInputUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeInputAmbiguous": "{name}: this shortcut has multiple input targets. Record it again for the intended input.",
+  "@noticeInputAmbiguous": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -149,5 +149,21 @@
   "menuTheme": "外观",
   "themeSystem": "跟随系统",
   "themeLight": "浅色",
-  "themeDark": "深色"
+  "themeDark": "深色",
+  "noticeInputUnavailable": "{name}：显示器控制连接未就绪，请连接恢复后重试",
+  "@noticeInputUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeInputAmbiguous": "{name}：此快捷键对应多个输入源，请为目标输入重新设置快捷键",
+  "@noticeInputAmbiguous": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
