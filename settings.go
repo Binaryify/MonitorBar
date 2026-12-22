@@ -52,6 +52,7 @@ type settings struct {
 	PowerOff bool `json:"powerOff,omitempty"`
 	// The language chosen in the panel, "" to follow the system's.
 	Language string `json:"language,omitempty"`
+	Theme    string `json:"theme,omitempty"` // empty keeps the original dark appearance
 	path     string
 }
 

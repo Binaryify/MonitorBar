@@ -324,22 +324,29 @@ func TestSnapshots(t *testing.T) {
 	if dir == "" {
 		t.Skip("set MONITORBAR_SNAPSHOTS to a directory")
 	}
-	for _, tb := range tabs {
-		p, _ := testPanel(t)
-		p.s.prefs.Tab = tb.id
-		tt := newTester(p)
-		tt.SetScale(2)
-		tt.Frame()
-		img := tt.Image()
-		crop := img.SubImage(image.Rect(0, 0, img.Bounds().Dx(), p.height*2))
-		f, err := os.Create(filepath.Join(dir, tb.id+".png"))
-		if err != nil {
-			t.Fatal(err)
+	for _, theme := range []string{"dark", "light"} {
+		for _, tb := range tabs {
+			p, _ := testPanel(t)
+			p.s.prefs.Tab, p.s.prefs.Theme = tb.id, theme
+
+			tt := newTester(p)
+			tt.SetScale(2)
+			tt.Frame()
+			img := tt.Image()
+			crop := img.SubImage(image.Rect(0, 0, img.Bounds().Dx(), p.height*2))
+			name := tb.id
+			if theme == "light" {
+				name = "light-" + name
+			}
+			f, err := os.Create(filepath.Join(dir, name+".png"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := png.Encode(f, crop); err != nil {
+				t.Fatal(err)
+			}
+			f.Close()
 		}
-		if err := png.Encode(f, crop); err != nil {
-			t.Fatal(err)
-		}
-		f.Close()
 	}
 }
 
