@@ -528,6 +528,40 @@ func TestSleepShortcut(t *testing.T) {
 	}
 }
 
+// The power button sleeps the displays, or, once the user chooses to power
+// them off, does it over DDC/CI, telling when the display has none (#26).
+func TestSleepMode(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	slept := 0
+	s.sleepNow = func() error { slept++; return nil }
+	tt := newTester(p)
+	if err := tt.Click("画面"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("系统熄屏，所有屏幕一起关闭，按任意键或移动鼠标唤醒") {
+		t.Fatalf("no note on sleeping in %q", tt.Texts())
+	}
+	s.sleepDisplay()
+	if slept != 1 {
+		t.Fatalf("slept %d times in sleep mode", slept)
+	}
+	tt.Scroll(panelWidth/2, 300, 0, 1000) // the card ends below the panel
+	tt.Frame()
+	if err := tt.Click("断电"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !s.prefs.PowerOff || !s.dirty {
+		t.Fatal("choosing 断电 kept the sleep mode")
+	}
+	s.sleepDisplay() // the display has no DDC/CI
+	if slept != 1 || s.poweredOff || s.notice != "这台显示器不支持 DDC/CI，无法断电，可改用「息屏」" {
+		t.Errorf("power off without DDC/CI: slept %d, off %v, notice %q", slept, s.poweredOff, s.notice)
+	}
+}
+
 // The media keys step the external display; macOS keeps the keys where the
 // display can't take them, and a MacBook's own display shares the
 // brightness keys.

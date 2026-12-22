@@ -194,6 +194,7 @@ type output struct {
 	ddcVolume     bool
 	controls      []control
 	maxima        map[byte]int // the range of each VCP code
+	poweredOff    bool         // turned off over DDC/CI by MonitorBar
 
 	// Following the built-in display: its brightness last seen (-1 before
 	// any), and the backlight being eased toward.
@@ -1126,7 +1127,32 @@ func (s *store) setCompetitive(on bool) {
 	}()
 }
 
-func (s *store) sleepDisplay() { _ = s.sleepNow() }
+// sleepDisplay puts the displays to sleep or, as the user chose, turns the
+// display shown, or every one in sync, off over DDC/CI, and on again.
+func (s *store) sleepDisplay() {
+	if !s.prefs.PowerOff {
+		_ = s.sleepNow()
+		return
+	}
+	if s.ddc == nil {
+		s.notice = locales.NoticeNoPowerOff()
+		return
+	}
+	off := !s.poweredOff
+	s.each(func() { s.setPower(off) })
+}
+
+func (s *store) setPower(off bool) {
+	if s.ddc == nil {
+		return
+	}
+	s.poweredOff = off
+	value := display.PowerOn
+	if off {
+		value = display.PowerOff
+	}
+	s.ddc.Set(display.VCPPower, value)
+}
 
 // MARK: Lifecycle
 

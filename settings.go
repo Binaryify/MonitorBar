@@ -46,6 +46,9 @@ type settings struct {
 	VolumeStep int  `json:"volumeStep,omitempty"`
 	// Showing the level under the menu bar icon as the keys change it.
 	HUD bool `json:"hud"`
+	// Turning the display off over DDC/CI, rather than the system's display
+	// sleep, from the power button and its shortcut (#26).
+	PowerOff bool `json:"powerOff,omitempty"`
 	// The language chosen in the panel, "" to follow the system's.
 	Language string `json:"language,omitempty"`
 	path     string
