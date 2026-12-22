@@ -135,6 +135,7 @@ type store struct {
 	recording     string
 	held          string                 // the shortcut whose keys are held, repeating it
 	keyHeld       func(keys string) bool // whether keys are still down, fixed in tests
+	sleepNow      func() error           // turns the displays off, fixed in tests
 	// onAdjust shows the HUD for a level a key just set.
 	onAdjust func(hudKind)
 	// The media keys: taken where the user asked and macOS allows.
@@ -255,6 +256,7 @@ func newStore() *store {
 		registered:    map[string]string{},
 		audioRoute:    display.CurrentAudioRoute,
 		keyHeld:       keystate.Held,
+		sleepNow:      display.SleepNow,
 		onAdjust:      func(hudKind) {},
 	}
 	s.dayStart, s.nightStart = parseClock(s.prefs.DayStart, 7*60), parseClock(s.prefs.NightStart, 19*60)
@@ -1124,7 +1126,7 @@ func (s *store) setCompetitive(on bool) {
 	}()
 }
 
-func (s *store) sleepDisplay() { _ = display.SleepNow() }
+func (s *store) sleepDisplay() { _ = s.sleepNow() }
 
 // MARK: Lifecycle
 

@@ -492,6 +492,42 @@ func TestRecordShortcut(t *testing.T) {
 	}
 }
 
+// Turning the displays off gets a shortcut, with no keys until recorded,
+// that waits for its keys to go up: their release would wake them (#26).
+func TestSleepShortcut(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	slept := 0
+	s.sleepNow = func() error { slept++; return nil }
+	s.keyHeld = func(string) bool { return true }
+	tt := newTester(p)
+	if err := tt.Click("画面"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("立即熄屏") || tt.Click("立即熄屏快捷键") != nil {
+		t.Fatalf("no shortcut to turn the display off in %q", tt.Texts())
+	}
+	s.record("")
+	var sleep shortcut
+	for _, sc := range s.boundShortcuts() {
+		if sc.id == "sleepDisplay" {
+			sleep = sc
+		}
+	}
+	if sleep.run == nil || s.prefs.keys(sleep) != "" {
+		t.Fatalf("sleep shortcut %+v", sleep)
+	}
+	s.press(sleep, "Ctrl+Alt+L")
+	if slept != 0 || s.held != "sleepDisplay" {
+		t.Errorf("slept %d times, held %q with the keys still down", slept, s.held)
+	}
+	sleep.run(s)
+	if slept != 1 {
+		t.Errorf("slept %d times after the shortcut ran", slept)
+	}
+}
+
 // The media keys step the external display; macOS keeps the keys where the
 // display can't take them, and a MacBook's own display shares the
 // brightness keys.
