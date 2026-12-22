@@ -92,22 +92,23 @@ func (a *app) hideHUD() {
 
 func (a *app) hudView(c *ui.Context) {
 	name, title, percent := a.s.hudLevel(a.hudKind)
-	c.SetTheme(darkTheme)
+	c.SetTheme(a.s.theme())
+	panelTop, panelBottom := panelColors(c)
 	if runtime.GOOS == "windows" {
 		c.Root().Background(panelBottom) // opaque for ClearType, as the panel's
 	} else {
 		c.Root().Background(ui.Transparent)
 	}
 	box := ui.Row(c).Size(hudWidth, hudHeight).Padding(0, 18).Gap(14).AlignItems(ui.Center).
-		TextColor(ink).Gradient(panelTop, panelBottom, 135)
+		TextColor(c.Theme().Text).Gradient(panelTop, panelBottom, 135)
 	if runtime.GOOS == "darwin" {
-		box.Radius(16).Border(0.7, ui.RGBA(255, 255, 255, 0.12)).Clip()
+		box.Radius(16).Border(0.7, tint(c, 0.12)).Clip()
 	}
 	box.Children(func() {
-		icon(c, name).FontSize(20).TextColor(accent)
+		icon(c, name).FontSize(20).TextColor(c.Theme().Accent)
 		ui.Column(c).Gap(8).Grow(1).Children(func() {
-			ui.Text(c, title).FontSize(11).FontWeight(600).TextColor(muted).SingleLine()
-			ui.Box(c).Size(hudBar, 4).Radius(2).Background(ui.RGBA(255, 255, 255, 0.12)).Children(func() {
+			ui.Text(c, title).FontSize(11).FontWeight(600).TextColor(c.Theme().TextMuted).SingleLine()
+			ui.Box(c).Size(hudBar, 4).Radius(2).Background(tint(c, 0.12)).Children(func() {
 				ui.Box(c).Size(float32(hudBar*min(max(percent, 0), 100)/100), 4).Radius(2).Background(accent)
 			})
 		})

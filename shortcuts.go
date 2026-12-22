@@ -25,6 +25,9 @@ type shortcut struct {
 	run   func(s *store)
 	hud   hudKind // what the HUD shows after it runs, "" for nothing
 	hold  bool    // holding the keys repeats it
+	// onRelease waits for the keys to go up before it runs: their release
+	// would wake a display it turned off at once.
+	onRelease bool
 }
 
 const shortcutStep = 5 // points per press
@@ -35,16 +38,20 @@ const (
 	holdDelay  = 400 * time.Millisecond
 	holdRepeat = 80 * time.Millisecond // 0 to 100 in under 2 seconds
 	holdPoll   = 15 * time.Millisecond
+	// releaseSettle lets the system take in the keys going up before a
+	// shortcut that waits for it runs.
+	releaseSettle = 200 * time.Millisecond
 )
 
 // The keys going down come first, as the left one of two neighbouring keys,
 // such as F1 and F2, is the one recorded first.
 var shortcuts = []shortcut{
-	{"brightnessDown", locales.ShortcutBrightnessDown, "Ctrl+Alt+Down", func(s *store) { s.each(func() { s.stepBrightness(-shortcutStep) }) }, hudBrightness, true},
-	{"brightnessUp", locales.ShortcutBrightnessUp, "Ctrl+Alt+Up", func(s *store) { s.each(func() { s.stepBrightness(shortcutStep) }) }, hudBrightness, true},
-	{"volumeDown", locales.ShortcutVolumeDown, "Ctrl+Alt+Shift+Down", func(s *store) { s.each(func() { s.stepVolume(-s.prefs.volumeStep()) }) }, hudVolume, true},
-	{"volumeUp", locales.ShortcutVolumeUp, "Ctrl+Alt+Shift+Up", func(s *store) { s.each(func() { s.stepVolume(s.prefs.volumeStep()) }) }, hudVolume, true},
-	{"volumeMute", locales.ShortcutVolumeMute, "", func(s *store) { s.toggleMute() }, hudVolume, false},
+	{"brightnessDown", locales.ShortcutBrightnessDown, "Ctrl+Alt+Down", func(s *store) { s.each(func() { s.stepBrightness(-shortcutStep) }) }, hudBrightness, true, false},
+	{"brightnessUp", locales.ShortcutBrightnessUp, "Ctrl+Alt+Up", func(s *store) { s.each(func() { s.stepBrightness(shortcutStep) }) }, hudBrightness, true, false},
+	{"volumeDown", locales.ShortcutVolumeDown, "Ctrl+Alt+Shift+Down", func(s *store) { s.each(func() { s.stepVolume(-s.prefs.volumeStep()) }) }, hudVolume, true, false},
+	{"volumeUp", locales.ShortcutVolumeUp, "Ctrl+Alt+Shift+Up", func(s *store) { s.each(func() { s.stepVolume(s.prefs.volumeStep()) }) }, hudVolume, true, false},
+	{"volumeMute", locales.ShortcutVolumeMute, "", func(s *store) { s.toggleMute() }, hudVolume, false, false},
+	{"sleepDisplay", locales.SleepDisplay, "", func(s *store) { s.sleepDisplay() }, "", false, true}, // #26
 }
 
 // Input shortcut IDs include the display and transport: identical input
@@ -191,9 +198,10 @@ func (s *store) registerShortcuts() {
 	}
 }
 
-// press runs a shortcut whose keys went down and, for one that holds,
-// again and again while they stay down. Presses heard while it is held are
-// the keyboard's repeat (Windows): the loop has taken over from them.
+// press runs a shortcut whose keys went down, once they go up for one that
+// waits for it, and, for one that holds, again and again while they stay
+// down. Presses heard while it is held are the keyboard's repeat (Windows):
+// the loop has taken over from them.
 func (s *store) press(sc shortcut, keys string) {
 	if s.held == sc.id {
 		return
@@ -202,6 +210,20 @@ func (s *store) press(sc shortcut, keys string) {
 		sc.run(s)
 		s.adjusted(sc.hud)
 		s.redraw()
+	}
+	if sc.onRelease {
+		s.held = sc.id
+		go func() {
+			for s.keyHeld(keys) {
+				time.Sleep(holdPoll)
+			}
+			time.Sleep(releaseSettle)
+			mygo.RunOnMain(func() {
+				s.held = ""
+				step()
+			})
+		}()
+		return
 	}
 	step()
 	if !sc.hold {

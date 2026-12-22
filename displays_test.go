@@ -316,3 +316,19 @@ func TestDDCInputsSurviveReconnectAndRestart(t *testing.T) {
 		}
 	}
 }
+
+// Opening the panel looks again for the DDC/CI of a display known to answer
+// it, and leaves alone those that never did.
+func TestRefreshDDCProbesKnownDisplaysOnly(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	s.refreshDDC()
+	if s.probingDDC {
+		t.Error("probed a display without DDC/CI")
+	}
+	s.ddcInputs = []mitv.Source{{ID: 15, Name: "DP"}}
+	s.refreshDDC()
+	if !s.probingDDC {
+		t.Error("did not probe a display that answered before")
+	}
+}
