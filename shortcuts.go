@@ -83,6 +83,20 @@ func inputShortcutID(id string) (displayKey, route string, input int, ok bool) {
 	return key, parts[1], n, true
 }
 
+// ddcShortcutInput is the DDC/CI input a shortcut's id names for a display:
+// its own, or one kept for every display, as before each had its own.
+func ddcShortcutInput(id, displayKey string) (input int, ok bool) {
+	if key, route, n, ok := inputShortcutID(id); ok {
+		return n, key == displayKey && route == "ddc"
+	}
+	legacy, ok := strings.CutPrefix(id, inputShortcutPrefix)
+	if !ok {
+		return 0, false
+	}
+	n, err := strconv.Atoi(legacy)
+	return n, err == nil
+}
+
 func isInputShortcut(id string) bool {
 	if _, _, _, ok := inputShortcutID(id); ok {
 		return true

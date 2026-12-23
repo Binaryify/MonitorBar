@@ -90,6 +90,7 @@ func (a *app) ready(show bool) {
 		}
 	}()
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+		a.s.stopMirrors()
 		a.s.save()
 		display.RestoreGamma()
 		for _, o := range a.s.outputs {
@@ -105,17 +106,27 @@ func (a *app) ready(show bool) {
 	a.s.syncMediaKeys()
 	a.s.detect()
 	a.s.autoCheck()
-	go func() { // the built-in display's brightness, for following it, and the media keys' permission
+	go func() { // the media keys' permission, and the inputs that mirroring follows
 		for range time.Tick(time.Second) {
 			mygo.RunOnMain(func() {
 				denied := a.s.mediaKeysDenied
 				if a.s.syncMediaKeys(); denied != a.s.mediaKeysDenied {
 					a.s.redraw()
 				}
-				if a.s.prefs.FollowBuiltin {
-					a.s.every(func() { a.s.followTick(display.BuiltinBrightness) })
+				a.s.pollInputs()
+			})
+		}
+	}()
+	go func() { // following the built-in display: often only while a backlight glides
+		next := make(chan time.Duration, 1)
+		for wait := time.Second; ; wait = <-next {
+			time.Sleep(wait)
+			mygo.RunOnMain(func() {
+				changed, wait := a.s.followAll(display.BuiltinBrightness)
+				if changed {
 					a.s.redraw()
 				}
+				next <- wait
 			})
 		}
 	}()

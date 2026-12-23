@@ -199,6 +199,7 @@ func (p *panel) picture(c *ui.Context) {
 	if s.canFollow() {
 		p.followBuiltin(c)
 	}
+	p.inputMirroring(c)
 	p.autoSwitch(c)
 	if warmth := s.warmth; (sliderCard{key: "warmth", title: locales.Warmth(), caption: locales.WarmthNote(), icon: "thermometer",
 		value: &warmth, lo: 0, hi: 100, step: 5, format: func(v float64) string {
@@ -644,4 +645,86 @@ func monitorPreviewSize(m display.Mode) (float32, float32) {
 	}
 	scale := float32(268) / float32(max(w, h))
 	return float32(w) * scale, float32(h) * scale
+}
+
+// inputMirroring has the display mirror the MacBook's own while it shows
+// another computer. The inputs are DDC/CI's, so a display on the LAN remote
+// has none of it, nor a Mac without a display of its own.
+func (p *panel) inputMirroring(c *ui.Context) {
+	s := p.s
+	if runtime.GOOS != "darwin" || s.monitor.Builtin || s.link != nil {
+		return
+	}
+	if active := s.mirror != nil && s.mirror.Suspended(); !active && !s.hasBuiltin {
+		return
+	}
+	if s.ddc == nil && !s.prefs.display(s.monitor.Key).InputMirroring {
+		return
+	}
+	card(c, func() {
+		toggle := func(key, label string, on *bool) {
+			if ui.Switch(c.Key(key), on).Label(label).Changed() {
+				s.dirty = true
+				s.pollInputs()
+			}
+		}
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			icon(c, "plug").FontSize(13)
+			ui.Text(c, locales.MirrorSwitch()).FontSize(12).FontWeight(600).Grow(1)
+			toggle("input-mirror-global", locales.MirrorSwitch(), &s.prefs.InputMirroring)
+		})
+		ui.Text(c, locales.MirrorNote()).FontSize(10).TextColor(c.Theme().TextMuted)
+		if !s.prefs.InputMirroring {
+			return
+		}
+		d := s.prefs.display(s.monitor.Key)
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, locales.MirrorDisplay()).FontSize(11).Grow(1)
+			toggle("input-mirror-display", locales.MirrorDisplay(), &d.InputMirroring)
+		})
+		if !d.InputMirroring { // the inputs stay as they are while it is on
+			p.mirrorInput(c, "mirror-mac", locales.MirrorMac(), &d.MacInput, d.macInput())
+			p.mirrorInput(c, "mirror-win", locales.MirrorWindows(), &d.WindowsInput, d.winInput())
+			return
+		}
+		ui.Row(c).Gap(6).Children(func() {
+			for _, to := range []struct {
+				key, label string
+				input      int
+			}{{"mirror-go-mac", locales.MirrorReturnMac(), d.macInput()}, {"mirror-go-windows", locales.MirrorGoWindows(), d.winInput()}} {
+				e := chip(c.Key(to.key), false).Height(30).Grow(1).Basis(0).Tooltip(display.InputName(to.input))
+				e.Children(func() { ui.Text(c, to.label).FontSize(11).FontWeight(500).SingleLine() })
+				if e.Clicked() {
+					s.switchInput(to.input)
+				}
+			}
+		})
+		if chipText(c.Key("mirror-restore"), locales.MirrorRestoreLayout(), false) && s.mirror != nil {
+			s.finishMirror(s.mirror.Stop())
+		}
+	})
+}
+
+// mirrorInputs are the DDC/CI inputs a computer can be on.
+var mirrorInputs = []int{0x11, 0x12, 0x0f, 0x10, 0x13, 0x19, 0x1b, 0x1c}
+
+// mirrorInput chooses the input one of the computers is on.
+func (p *panel) mirrorInput(c *ui.Context, key, label string, value *int, current int) {
+	labels := make([]string, len(mirrorInputs))
+	for i, id := range mirrorInputs {
+		labels[i] = fmt.Sprintf("%s (0x%02X)", display.InputName(id), id)
+	}
+	ui.Row(c.Key(key)).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, label).FontSize(11).Grow(1)
+		chosen := ""
+		if i := slices.Index(mirrorInputs, current); i >= 0 {
+			chosen = labels[i]
+		}
+		if ui.Select(c.Key(key+"-input"), &chosen, labels).Label(label).Width(160).Changed() {
+			*value, p.s.dirty = mirrorInputs[slices.Index(labels, chosen)], true
+			if p.s.mirror == nil || !p.s.mirror.Suspended() {
+				p.s.mirror = nil // made anew with the inputs chosen
+			}
+		}
+	})
 }

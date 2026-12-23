@@ -8,6 +8,7 @@ import (
 
 // settings are the choices kept between launches, in a JSON file.
 type settings struct {
+	InputMirroring bool `json:"inputMirroring,omitempty"`
 	// The first display's picture and LAN remote, as before each display
 	// had its own: the defaults of a display seen for the first time.
 	SoftBrightness float64 `json:"softBrightness"` // gamma %, 20...100
@@ -58,6 +59,9 @@ type settings struct {
 
 // displaySettings are a display's picture and the LAN remote paired with it.
 type displaySettings struct {
+	InputMirroring bool             `json:"inputMirroring,omitempty"`
+	MacInput       int              `json:"macInput,omitempty"`
+	WindowsInput   int              `json:"windowsInput,omitempty"`
 	SoftBrightness float64          `json:"softBrightness"`
 	Warmth         float64          `json:"warmth"`
 	Baseline       *pictureSnapshot `json:"baseline,omitempty"`
@@ -150,4 +154,20 @@ type pictureSnapshot struct {
 	Soft      float64          `json:"softBrightness"`
 	Warmth    float64          `json:"warmth"`
 	Controls  map[byte]float64 `json:"controls,omitempty"`
+}
+
+// macInput and winInput are the inputs the Mac and the other computer are
+// on, HDMI 1 and 2 until chosen.
+func (d *displaySettings) macInput() int {
+	if d.MacInput == 0 {
+		return 0x11
+	}
+	return d.MacInput
+}
+
+func (d *displaySettings) winInput() int {
+	if d.WindowsInput == 0 {
+		return 0x12
+	}
+	return d.WindowsInput
 }
