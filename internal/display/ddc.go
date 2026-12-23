@@ -17,6 +17,14 @@ const (
 	VCPInput      byte = 0x60
 	VCPVolume     byte = 0x62
 	VCPSharpness  byte = 0x87
+	VCPPower      byte = 0xD6
+)
+
+// VCPPower's values: on, and off as with no signal (DPM off), from which
+// most monitors still come back over DDC/CI, unlike from a hard power off.
+const (
+	PowerOn  = 1
+	PowerOff = 4
 )
 
 // ddcTransport is what each platform implements: blocking DDC/CI reads and
@@ -102,12 +110,13 @@ func (d *DDC) Capabilities() string {
 	return d.t.capabilities()
 }
 
-// Close stops the writer and releases the monitor.
 func (d *DDC) isClosed() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.closed
 }
+
+// Close stops the writer and releases the monitor.
 func (d *DDC) Close() {
 	d.mu.Lock()
 	if d.closed {
@@ -131,6 +140,7 @@ func (d *DDC) Write(code byte, value int) bool {
 	}
 	return d.t.write(code, value)
 }
+
 func (d *DDC) writer() {
 	for {
 		select {

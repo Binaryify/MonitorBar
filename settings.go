@@ -4,13 +4,10 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
-	"strings"
 )
 
 // settings are the choices kept between launches, in a JSON file.
 type settings struct {
-	extra          map[string]json.RawMessage
 	InputMirroring bool `json:"inputMirroring,omitempty"`
 	// The first display's picture and LAN remote, as before each display
 	// had its own: the defaults of a display seen for the first time.
@@ -46,18 +43,22 @@ type settings struct {
 	// for none.
 	Shortcuts map[string]string `json:"shortcuts,omitempty"`
 	// Taking the keyboard's brightness and volume keys (macOS).
-	MediaKeys  bool `json:"mediaKeys"`
-	VolumeStep int  `json:"volumeStep,omitempty"`
+	BrightnessKeys bool `json:"brightnessKeys"`
+	VolumeKeys     bool `json:"volumeKeys"`
+	VolumeStep     int  `json:"volumeStep,omitempty"`
 	// Showing the level under the menu bar icon as the keys change it.
 	HUD bool `json:"hud"`
+	// Turning the display off over DDC/CI, rather than the system's display
+	// sleep, from the power button and its shortcut (#26).
+	PowerOff bool `json:"powerOff,omitempty"`
 	// The language chosen in the panel, "" to follow the system's.
 	Language string `json:"language,omitempty"`
+	Theme    string `json:"theme,omitempty"` // empty keeps the original dark appearance
 	path     string
 }
 
 // displaySettings are a display's picture and the LAN remote paired with it.
 type displaySettings struct {
-	extra          map[string]json.RawMessage
 	InputMirroring bool             `json:"inputMirroring,omitempty"`
 	MacInput       int              `json:"macInput,omitempty"`
 	WindowsInput   int              `json:"windowsInput,omitempty"`
@@ -65,6 +66,7 @@ type displaySettings struct {
 	Warmth         float64          `json:"warmth"`
 	Baseline       *pictureSnapshot `json:"baseline,omitempty"`
 	NetworkHost    string           `json:"networkHost,omitempty"` // noLink when the user chose none
+	DDCInputs      []int            `json:"ddcInputs,omitempty"`   // last successfully read input capabilities
 }
 
 // noLink pairs a display with no LAN remote, by the user's choice.
@@ -108,6 +110,14 @@ func loadSettings() *settings {
 		FollowMin: 10, FollowMax: 100, HUD: true,
 		path: filepath.Join(dataDir(), "settings.json")}
 	if data, err := os.ReadFile(s.path); err == nil {
+		// Older versions had one switch for both groups. Use it as the
+		// default, so an explicit per-group choice always wins.
+		var legacy struct {
+			MediaKeys bool `json:"mediaKeys"`
+		}
+		if json.Unmarshal(data, &legacy) == nil {
+			s.BrightnessKeys, s.VolumeKeys = legacy.MediaKeys, legacy.MediaKeys
+		}
 		_ = json.Unmarshal(data, s)
 	}
 	// Before 1.7 the scenes were kept by their Chinese names.
@@ -146,77 +156,18 @@ type pictureSnapshot struct {
 	Controls  map[byte]float64 `json:"controls,omitempty"`
 }
 
+// macInput and winInput are the inputs the Mac and the other computer are
+// on, HDMI 1 and 2 until chosen.
 func (d *displaySettings) macInput() int {
 	if d.MacInput == 0 {
 		return 0x11
 	}
 	return d.MacInput
 }
+
 func (d *displaySettings) winInput() int {
 	if d.WindowsInput == 0 {
 		return 0x12
 	}
 	return d.WindowsInput
-}
-
-// Preserve fields introduced by local or newer builds
-// without inspecting or migrating user data. Known fields retain normal defaults.
-func unknownSettings(data []byte, known any) map[string]json.RawMessage {
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) != nil {
-		return nil
-	}
-	typ := reflect.TypeOf(known)
-	for i := 0; i < typ.NumField(); i++ {
-		field := typ.Field(i)
-		if field.PkgPath != "" {
-			continue
-		}
-		name := strings.Split(field.Tag.Get("json"), ",")[0]
-		if name == "" {
-			name = field.Name
-		}
-		delete(fields, name)
-	}
-	return fields
-}
-func marshalSettings(known any, extra map[string]json.RawMessage) ([]byte, error) {
-	data, err := json.Marshal(known)
-	if err != nil {
-		return nil, err
-	}
-	var fields map[string]json.RawMessage
-	if err = json.Unmarshal(data, &fields); err != nil {
-		return nil, err
-	}
-	for key, value := range extra {
-		if _, ok := fields[key]; !ok {
-			fields[key] = value
-		}
-	}
-	return json.Marshal(fields)
-}
-func (s *settings) UnmarshalJSON(data []byte) error {
-	type plain settings
-	if err := json.Unmarshal(data, (*plain)(s)); err != nil {
-		return err
-	}
-	s.extra = unknownSettings(data, plain{})
-	return nil
-}
-func (s settings) MarshalJSON() ([]byte, error) {
-	type plain settings
-	return marshalSettings(plain(s), s.extra)
-}
-func (d *displaySettings) UnmarshalJSON(data []byte) error {
-	type plain displaySettings
-	if err := json.Unmarshal(data, (*plain)(d)); err != nil {
-		return err
-	}
-	d.extra = unknownSettings(data, plain{})
-	return nil
-}
-func (d displaySettings) MarshalJSON() ([]byte, error) {
-	type plain displaySettings
-	return marshalSettings(plain(d), d.extra)
 }

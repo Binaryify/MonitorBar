@@ -28,3 +28,27 @@ func TestFollowFastGlideNoOvershoot(t *testing.T) {
 		t.Fatal("minimum step returned")
 	}
 }
+
+// Reading the built-in display's brightness wakes the CPU, so it is read
+// often only while a backlight glides.
+func TestFollowAllPace(t *testing.T) {
+	p, _ := testPanel(t)
+	s := p.s
+	s.hasBuiltin, s.hasBrightness, s.brightness = true, true, 20
+	reads := 0
+	builtin := func() (float64, bool) { reads++; return 0.9, true }
+	if _, next := s.followAll(builtin); next != followOff || reads != 0 {
+		t.Fatalf("not following: again in %v after %d reads", next, reads)
+	}
+	s.prefs.FollowBuiltin = true
+	changed, next := s.followAll(builtin)
+	if !changed || next != followInterval {
+		t.Fatalf("gliding: changed %v, again in %v", changed, next)
+	}
+	for range 60 {
+		changed, next = s.followAll(builtin)
+	}
+	if changed || next != followPoll || s.brightness != s.followTarget {
+		t.Fatalf("settled: changed %v, again in %v, at %v of %v", changed, next, s.brightness, s.followTarget)
+	}
+}

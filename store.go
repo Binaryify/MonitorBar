@@ -8,7 +8,6 @@ import (
 	"math"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -120,10 +119,11 @@ type store struct {
 	outputs    []*output // every display managed, the main one first
 	modeSwitch *output
 
-	prefs    *settings
-	tracker  *usage.Tracker
-	redraw   func()                                 // asks the open panel for a new frame
-	setGamma func(brightness, warmth float64) error // the display's, replaced in tests
+	systemDark bool // latest system appearance, independent of the saved override
+	prefs      *settings
+	tracker    *usage.Tracker
+	redraw     func()                                 // asks the open panel for a new frame
+	setGamma   func(brightness, warmth float64) error // the display's, replaced in tests
 
 	detecting bool
 	lan       []lanMonitor // the HyperOS monitors found on the LAN
@@ -137,6 +137,7 @@ type store struct {
 	recording     string
 	held          string                 // the shortcut whose keys are held, repeating it
 	keyHeld       func(keys string) bool // whether keys are still down, fixed in tests
+	sleepNow      func() error           // turns the displays off, fixed in tests
 	// onAdjust shows the HUD for a level a key just set.
 	onAdjust func(hudKind)
 	// The media keys: taken where the user asked and macOS allows.
@@ -195,9 +196,11 @@ type output struct {
 	brightness    float64 // hardware %, meaningful when hasBrightness
 	hasBrightness bool
 	ddcInputs     []mitv.Source
+	ddcInputsRead bool // capabilities read successfully on this connection
 	ddcVolume     bool
 	controls      []control
 	maxima        map[byte]int // the range of each VCP code
+	poweredOff    bool         // turned off over DDC/CI by MonitorBar
 
 	// Following the built-in display: its brightness last seen (-1 before
 	// any), and the backlight being eased toward.
@@ -252,6 +255,7 @@ var controlCatalog = []struct {
 func newStore() *store {
 	s := &store{
 		prefs:         loadSettings(),
+		systemDark:    mygo.Theme.IsDark(),
 		tracker:       usage.Open(filepath.Join(dataDir(), "usage.json")),
 		redraw:        func() {},
 		now:           time.Now,
@@ -260,6 +264,7 @@ func newStore() *store {
 		registered:    map[string]string{},
 		audioRoute:    display.CurrentAudioRoute,
 		keyHeld:       keystate.Held,
+		sleepNow:      display.SleepNow,
 		onAdjust:      func(hudKind) {},
 	}
 	s.dayStart, s.nightStart = parseClock(s.prefs.DayStart, 7*60), parseClock(s.prefs.NightStart, 19*60)
@@ -440,14 +445,14 @@ func (s *store) sources() []mitv.Source {
 	// usable when a dock temporarily fails to return the MCCS capability list.
 	if len(s.ddcInputs) == 0 && (s.ddc != nil || p.InputMirroring) {
 		for id, keys := range s.prefs.Shortcuts {
-			if keys != "" && strings.HasPrefix(id, inputShortcutPrefix) {
-				if n, err := strconv.Atoi(strings.TrimPrefix(id, inputShortcutPrefix)); err == nil {
-					add(n)
-				}
+			if n, ok := ddcShortcutInput(id, s.monitor.Key); ok && keys != "" {
+				add(n)
 			}
 		}
 	}
-	slices.SortFunc(inputs, func(a, b mitv.Source) int { return a.ID - b.ID })
+	if len(inputs) > len(s.ddcInputs) {
+		slices.SortFunc(inputs, func(a, b mitv.Source) int { return a.ID - b.ID })
+	}
 	return inputs
 }
 
@@ -484,7 +489,11 @@ func (s *store) connect() {
 	displays := len(s.outputs)
 	go func() {
 		// A host paired last time must still be a monitor: addresses move.
-		hosts := slices.DeleteFunc(saved, func(h string) bool { return !mitv.New(h).IsMonitor() })
+		// Its Wi-Fi may be asleep, so wake it first.
+		hosts := slices.DeleteFunc(saved, func(h string) bool {
+			link := mitv.New(h)
+			return !link.Wake(wakeTimeout) || !link.IsMonitor()
+		})
 		if len(hosts) < displays {
 			if found, err := mitv.Discover(); err == nil {
 				hosts = found
@@ -509,6 +518,9 @@ func (s *store) connect() {
 		})
 	}()
 }
+
+// wakeTimeout is how long connect tries to wake a monitor paired last time.
+const wakeTimeout = 8 * time.Second
 
 // savedHost is the LAN remote paired with a display last time: the one
 // MonitorBar used before it managed several displays, for the first.
@@ -623,6 +635,10 @@ func (s *store) lanByHost(host string) *lanMonitor {
 }
 
 func (s *store) selectInput(src mitv.Source) {
+	if s.link == nil && s.ddc == nil {
+		s.notice = locales.NoticeInputUnavailable(s.monitor.Name)
+		return
+	}
 	o := s.output
 	pref := s.prefs.display(o.monitor.Key)
 	if s.prefs.InputMirroring && pref.InputMirroring {
@@ -806,6 +822,7 @@ func (s *store) probeDDC() {
 		return
 	}
 	s.probingDDC = true
+	s.ddcInputsRead = false
 	if old := s.ddc; old != nil {
 		s.ddc = nil
 		go old.Close()
@@ -863,7 +880,7 @@ func readDDC(d *display.DDC, model string, all bool) ddcReading {
 
 func (s *store) applyDDC(r ddcReading) {
 	if s.ddc == nil {
-		s.hasBrightness, s.ddcVolume, s.ddcInputs, s.controls = false, false, nil, nil
+		s.hasBrightness, s.ddcVolume, s.controls = false, false, nil
 		return
 	}
 	if s.maxima == nil {
@@ -898,7 +915,19 @@ func (s *store) applyDDC(r ddcReading) {
 	if _, ok := r.values[display.VCPBrightness]; ok {
 		s.hasBrightness = true
 	}
-	s.ddcInputs = r.inputs
+	// A monitor waking up may answer values before its capability string.
+	// Keep inputs already learned for this display until it lists them again.
+	if len(r.inputs) > 0 {
+		s.ddcInputs, s.ddcInputsRead = slices.Clone(r.inputs), true
+		ids := make([]int, len(r.inputs))
+		for i, src := range r.inputs {
+			ids[i] = src.ID
+		}
+		d := s.prefs.display(s.monitor.Key)
+		if !slices.Equal(d.DDCInputs, ids) {
+			d.DDCInputs, s.dirty = ids, true
+		}
+	}
 	s.applyInput(r)
 	s.controls = nil
 	for _, c := range controlCatalog {
@@ -928,12 +957,21 @@ func (s *store) applyInput(r ddcReading) {
 // refreshDDC rereads the values the monitor's own buttons may have changed.
 func (s *store) refreshDDC() {
 	d := s.ddc
-	if d == nil || s.probingDDC {
+	if s.probingDDC {
+		return
+	}
+	if d == nil {
+		// One known to answer may be back; those without DDC/CI, as REDMI
+		// displays, are not probed each time the panel opens.
+		if len(s.ddcInputs) > 0 {
+			s.probeDDC()
+		}
 		return
 	}
 	o, model := s.output, s.monitor.Name
+	all := !s.ddcInputsRead
 	go func() {
-		r := readDDC(d, model, false)
+		r := readDDC(d, model, all)
 		s.post(func() {
 			if o.ddc == d {
 				s.on(o, func() { s.applyDDC(r) })
@@ -1028,7 +1066,7 @@ func parseClock(text string, fallback int) time.Time {
 // MacBook's display to follow, and a backlight to set over DDC/CI.
 func (s *store) canFollow() bool { return s.hasBuiltin && s.hasBrightness }
 
-// followTick runs at 30 Hz. A change of the built-in display's
+// followTick runs as followAll says. A change of the built-in display's
 // brightness sets a new target, which the backlight eases toward; between
 // changes, a manual change of the backlight stays.
 func (s *store) followTick(builtin func() (float64, bool)) {
@@ -1071,7 +1109,33 @@ func followTarget(builtin, lo, hi float64) float64 {
 	return lo + (hi-lo)*min(max(builtin, 0), 1)
 }
 
-const followInterval = time.Second / 30
+// The built-in display's brightness is read often while a backlight glides
+// toward it, a few times a second to see it change, and hardly at all while
+// nothing follows it: each reading wakes the CPU.
+const (
+	followInterval = time.Second / 30
+	followPoll     = 250 * time.Millisecond
+	followOff      = time.Second
+)
+
+// followAll steps every display that follows the built-in one, and says
+// whether one changed and when to step again.
+func (s *store) followAll(builtin func() (float64, bool)) (changed bool, next time.Duration) {
+	if !s.prefs.FollowBuiltin {
+		return false, followOff
+	}
+	b, ok := builtin() // once for all the displays
+	next = followPoll
+	s.every(func() {
+		brightness, soft, last := s.brightness, s.soft, s.lastBuiltin
+		s.followTick(func() (float64, bool) { return b, ok })
+		changed = changed || brightness != s.brightness || soft != s.soft || last != s.lastBuiltin
+		if ok && s.easing && s.canFollow() && !s.mirrorSuspended() {
+			next = followInterval
+		}
+	})
+	return changed, next
+}
 
 // Exponential easing settles within about half a second without a minimum step.
 func easeToward(current, target float64) float64 {
@@ -1203,9 +1267,62 @@ func (s *store) setCompetitive(on bool) {
 	}()
 }
 
-func (s *store) sleepDisplay() { _ = display.SleepNow() }
+// sleepDisplay puts the displays to sleep or, as the user chose, turns the
+// display shown, or every one in sync, off over DDC/CI or the LAN remote,
+// and on again.
+func (s *store) sleepDisplay() {
+	if !s.prefs.PowerOff {
+		_ = s.sleepNow()
+		return
+	}
+	if s.ddc == nil && s.link == nil {
+		s.notice = locales.NoticeNoPowerOff()
+		return
+	}
+	off := !s.poweredOff
+	s.each(func() { s.setPower(off) })
+}
+
+// setPower turns the display off or on: over DDC/CI when it answers it, else
+// with the LAN remote's power key, as REDMI displays have no DDC/CI. The
+// key toggles; a display whose Wi-Fi went down with it can't hear it, and
+// keeps the state it had.
+func (s *store) setPower(off bool) {
+	switch {
+	case s.ddc != nil:
+		value := display.PowerOn
+		if off {
+			value = display.PowerOff
+		}
+		s.ddc.Set(display.VCPPower, value)
+	case s.link != nil:
+		o, link := s.output, s.link
+		go func() {
+			if link.Press("power") != nil {
+				s.post(func() {
+					o.poweredOff = !off
+					s.notice = locales.NoticePowerFailed()
+				})
+			}
+		}()
+	default:
+		return
+	}
+	s.poweredOff = off
+}
 
 // MARK: Lifecycle
+
+// newOutput restores learned inputs even while a reconnected display's DDC
+// channel is not ready. Capability reads can replace them once it responds.
+func (s *store) newOutput(m display.Monitor) *output {
+	d := s.prefs.display(m.Key)
+	o := &output{monitor: m, lastBuiltin: -1, soft: d.SoftBrightness, warmth: d.Warmth}
+	for _, id := range d.DDCInputs {
+		o.ddcInputs = append(o.ddcInputs, mitv.Source{ID: id, Name: display.InputNameFor(m.Name, id)})
+	}
+	return o
+}
 
 // refreshDisplay reads the displays anew. Those still there keep their
 // state; the panel stays on the one it showed while it is there.
@@ -1218,12 +1335,11 @@ func (s *store) refreshDisplay() {
 	outputs := make([]*output, 0, len(monitors))
 	for _, m := range monitors {
 		i := slices.IndexFunc(s.outputs, func(o *output) bool { return o.monitor.Key == m.Key })
-		o := &output{lastBuiltin: -1}
+		var o *output
 		if i >= 0 {
 			o = s.outputs[i]
 		} else {
-			d := s.prefs.display(m.Key)
-			o.soft, o.warmth = d.SoftBrightness, d.Warmth
+			o = s.newOutput(m)
 		}
 		o.monitor, o.modes = m, m.Modes()
 		o.current, o.hasCurrent = m.CurrentMode()

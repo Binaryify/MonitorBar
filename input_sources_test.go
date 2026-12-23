@@ -31,13 +31,13 @@ func TestRecordedInputShortcutSurvivesMissingCapabilities(t *testing.T) {
 	if len(s.sources()) != 2 {
 		t.Fatalf("wrong fallback sources: %v", s.sources())
 	}
-	for _, sc := range s.boundShortcuts() {
-		if sc.id == "input-18" {
-			sc.run(s)
-		}
-	}
-	if s.input != 18 {
+	if src, ok := s.inputForShortcut("Ctrl+Alt+2"); !ok || src.ID != 18 {
 		t.Fatal("recorded shortcut was ignored after capability query failed")
+	}
+	// Those of this display's own count too, and those of another don't.
+	s.prefs.Shortcuts = map[string]string{"input@mi:ddc:15": "Ctrl+Alt+3", "input@other:ddc:16": "Ctrl+Alt+4", "input@mi:lan:23": "Ctrl+Alt+5"}
+	if got := s.sources(); len(got) != 3 || got[0].ID != 15 {
+		t.Fatalf("sources of recorded shortcuts: %v", got)
 	}
 	s.prefs.display(s.monitor.Key).InputMirroring = false
 	s.ddcInputs = []mitv.Source{{ID: 15, Name: "DP"}}
@@ -54,6 +54,10 @@ func TestMirrorSwitchControlsVisibleWithoutCapabilityList(t *testing.T) {
 	s.prefs.Tab = "picture"
 	s.prefs.InputMirroring = true
 	s.prefs.display(s.monitor.Key).InputMirroring = true
+	if tt := newTester(p); tt.HasText("切回 Mac") {
+		t.Fatal("mirroring offered on a Mac without a display of its own")
+	}
+	s.hasBuiltin = true
 	tt := newTester(p)
 	for _, label := range []string{"切回 Mac", "切到 Windows", "恢复扩展布局"} {
 		if !tt.HasText(label) {

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -51,11 +52,9 @@ func Discover() ([]string, error) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			conn, err := net.DialTimeout("tcp", net.JoinHostPort(host, "6095"), 500*time.Millisecond)
-			if err != nil {
+			if !reachable(net.JoinHostPort(host, strconv.Itoa(Port)), scanTimeout) {
 				return
 			}
-			conn.Close()
 			if New(host).IsMonitor() {
 				mu.Lock()
 				monitors = append(monitors, host)
@@ -71,6 +70,40 @@ func Discover() ([]string, error) {
 		return netip.MustParseAddr(a).Compare(netip.MustParseAddr(b))
 	})
 	return monitors, nil
+}
+
+// scanTimeout is how long a scan waits on each address: a monitor whose
+// Wi-Fi is just waking from power saving answers in over a second.
+const scanTimeout = 1500 * time.Millisecond
+
+// Wake reports whether the device answers within d, trying every second:
+// a HyperOS monitor's Wi-Fi sleeps while the screen shows a computer, and
+// only a run of requests brings it back.
+func (l *Link) Wake(d time.Duration) bool {
+	return wake(net.JoinHostPort(l.Host, strconv.Itoa(Port)), d, time.Second)
+}
+
+func wake(addr string, d, every time.Duration) bool {
+	for deadline := time.Now().Add(d); ; {
+		start := time.Now()
+		if reachable(addr, every) {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(every - time.Since(start)) // a refusal comes at once
+	}
+}
+
+// reachable reports whether addr takes a TCP connection within timeout.
+func reachable(addr string, timeout time.Duration) bool {
+	conn, err := net.DialTimeout("tcp", addr, timeout)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
 }
 
 // candidates lists the other addresses of each private IPv4 /24 we are on.

@@ -37,6 +37,13 @@ func (a *app) ready(show bool) {
 			a.flyout.Invalidate()
 		}
 	}
+	mygo.Theme.OnUpdated(func() {
+		a.s.systemDark = mygo.Theme.IsDark()
+		a.s.redraw()
+		if a.hud != nil {
+			a.hud.Invalidate()
+		}
+	})
 	a.panel = &panel{s: a.s, height: 600, maxContent: 640, onHeight: a.resize}
 	a.s.onAdjust = a.showHUD
 
@@ -99,42 +106,30 @@ func (a *app) ready(show bool) {
 	a.s.syncMediaKeys()
 	a.s.detect()
 	a.s.autoCheck()
-	go func() { // the built-in display's brightness, for following it, and the media keys' permission
+	go func() { // the media keys' permission, and the inputs that mirroring follows
 		for range time.Tick(time.Second) {
 			mygo.RunOnMain(func() {
 				denied := a.s.mediaKeysDenied
 				if a.s.syncMediaKeys(); denied != a.s.mediaKeysDenied {
 					a.s.redraw()
 				}
-
+				a.s.pollInputs()
 			})
 		}
 	}()
-	go func() {
-		for range time.Tick(followInterval) {
+	go func() { // following the built-in display: often only while a backlight glides
+		next := make(chan time.Duration, 1)
+		for wait := time.Second; ; wait = <-next {
+			time.Sleep(wait)
 			mygo.RunOnMain(func() {
-				if !a.s.prefs.FollowBuiltin {
-					return
-				}
-				b, ok := display.BuiltinBrightness() // once for all outputs
-				changed := false
-				a.s.every(func() {
-					old, soft := a.s.brightness, a.s.soft
-					a.s.followTick(func() (float64, bool) { return b, ok })
-					changed = changed || old != a.s.brightness || soft != a.s.soft
-				})
+				changed, wait := a.s.followAll(display.BuiltinBrightness)
 				if changed {
 					a.s.redraw()
 				}
+				next <- wait
 			})
 		}
 	}()
-	go func() {
-		for range time.Tick(time.Second) {
-			mygo.RunOnMain(a.s.pollInputs)
-		}
-	}()
-
 	go func() { // a newer version: soon after launch, then every few hours
 		time.Sleep(10 * time.Second)
 		for {

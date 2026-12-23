@@ -2,6 +2,7 @@ package main
 
 import (
 	"maps"
+	"net/url"
 	"runtime"
 	"slices"
 	"strconv"
@@ -24,6 +25,9 @@ type shortcut struct {
 	run   func(s *store)
 	hud   hudKind // what the HUD shows after it runs, "" for nothing
 	hold  bool    // holding the keys repeats it
+	// onRelease waits for the keys to go up before it runs: their release
+	// would wake a display it turned off at once.
+	onRelease bool
 }
 
 const shortcutStep = 5 // points per press
@@ -34,26 +38,75 @@ const (
 	holdDelay  = 400 * time.Millisecond
 	holdRepeat = 80 * time.Millisecond // 0 to 100 in under 2 seconds
 	holdPoll   = 15 * time.Millisecond
+	// releaseSettle lets the system take in the keys going up before a
+	// shortcut that waits for it runs.
+	releaseSettle = 200 * time.Millisecond
 )
 
 // The keys going down come first, as the left one of two neighbouring keys,
 // such as F1 and F2, is the one recorded first.
 var shortcuts = []shortcut{
-	{"brightnessDown", locales.ShortcutBrightnessDown, "Ctrl+Alt+Down", func(s *store) { s.each(func() { s.stepBrightness(-shortcutStep) }) }, hudBrightness, true},
-	{"brightnessUp", locales.ShortcutBrightnessUp, "Ctrl+Alt+Up", func(s *store) { s.each(func() { s.stepBrightness(shortcutStep) }) }, hudBrightness, true},
-	{"volumeDown", locales.ShortcutVolumeDown, "Ctrl+Alt+Shift+Down", func(s *store) { s.each(func() { s.stepVolume(-s.prefs.volumeStep()) }) }, hudVolume, true},
-	{"volumeUp", locales.ShortcutVolumeUp, "Ctrl+Alt+Shift+Up", func(s *store) { s.each(func() { s.stepVolume(s.prefs.volumeStep()) }) }, hudVolume, true},
-	{"volumeMute", locales.ShortcutVolumeMute, "", func(s *store) { s.toggleMute() }, hudVolume, false},
+	{"brightnessDown", locales.ShortcutBrightnessDown, "Ctrl+Alt+Down", func(s *store) { s.each(func() { s.stepBrightness(-shortcutStep) }) }, hudBrightness, true, false},
+	{"brightnessUp", locales.ShortcutBrightnessUp, "Ctrl+Alt+Up", func(s *store) { s.each(func() { s.stepBrightness(shortcutStep) }) }, hudBrightness, true, false},
+	{"volumeDown", locales.ShortcutVolumeDown, "Ctrl+Alt+Shift+Down", func(s *store) { s.each(func() { s.stepVolume(-s.prefs.volumeStep()) }) }, hudVolume, true, false},
+	{"volumeUp", locales.ShortcutVolumeUp, "Ctrl+Alt+Shift+Up", func(s *store) { s.each(func() { s.stepVolume(s.prefs.volumeStep()) }) }, hudVolume, true, false},
+	{"volumeMute", locales.ShortcutVolumeMute, "", func(s *store) { s.toggleMute() }, hudVolume, false, false},
+	{"sleepDisplay", locales.SleepDisplay, "", func(s *store) { s.sleepDisplay() }, "", false, true}, // #26
 }
 
-// inputShortcut switches to an input, with no keys by default. It is kept
-// by the input's id, so its keys stay while the display is away.
-func inputShortcut(src mitv.Source) shortcut {
-	return shortcut{id: inputShortcutPrefix + strconv.Itoa(src.ID), title: func() string { return locales.ShortcutInput(src.Name) },
-		run: func(s *store) { s.each(func() { s.switchInput(src.ID) }) }}
+// Input shortcut IDs include the display and transport: identical input
+// numbers on two displays must not share configuration accidentally.
+func (s *store) inputShortcut(src mitv.Source) shortcut {
+	route := "ddc"
+	if s.link != nil {
+		route = "lan"
+	}
+	id := "input@" + url.QueryEscape(s.monitor.Key) + ":" + route + ":" + strconv.Itoa(src.ID)
+	return shortcut{id: id, title: func() string { return locales.ShortcutInput(src.Name) }}
 }
 
-const inputShortcutPrefix = "input-"
+const inputShortcutPrefix = "input-" // legacy, shared across displays
+
+func inputShortcutID(id string) (displayKey, route string, input int, ok bool) {
+	parts := strings.Split(strings.TrimPrefix(id, "input@"), ":")
+	if !strings.HasPrefix(id, "input@") || len(parts) != 3 || (parts[1] != "lan" && parts[1] != "ddc") {
+		return
+	}
+	key, err := url.QueryUnescape(parts[0])
+	if err != nil {
+		return
+	}
+	n, err := strconv.Atoi(parts[2])
+	if err != nil || n < 0 {
+		return
+	}
+	return key, parts[1], n, true
+}
+
+// ddcShortcutInput is the DDC/CI input a shortcut's id names for a display:
+// its own, or one kept for every display, as before each had its own.
+func ddcShortcutInput(id, displayKey string) (input int, ok bool) {
+	if key, route, n, ok := inputShortcutID(id); ok {
+		return n, key == displayKey && route == "ddc"
+	}
+	legacy, ok := strings.CutPrefix(id, inputShortcutPrefix)
+	if !ok {
+		return 0, false
+	}
+	n, err := strconv.Atoi(legacy)
+	return n, err == nil
+}
+
+func isInputShortcut(id string) bool {
+	if _, _, _, ok := inputShortcutID(id); ok {
+		return true
+	}
+	if !strings.HasPrefix(id, inputShortcutPrefix) {
+		return false
+	}
+	_, err := strconv.Atoi(strings.TrimPrefix(id, inputShortcutPrefix))
+	return err == nil
+}
 
 // switchInput selects the input of id, when the display lists it.
 func (s *store) switchInput(id int) {
@@ -70,7 +123,7 @@ func (s *store) switchInput(id int) {
 func (s *store) panelShortcuts() []shortcut {
 	list := slices.Clone(shortcuts)
 	for _, src := range s.sources() {
-		list = append(list, inputShortcut(src))
+		list = append(list, s.inputShortcut(src))
 	}
 	return list
 }
@@ -79,13 +132,48 @@ func (s *store) panelShortcuts() []shortcut {
 // keys recorded, also before the display's inputs are known.
 func (s *store) boundShortcuts() []shortcut {
 	list := slices.Clone(shortcuts)
+	seen := map[string]bool{}
 	for _, id := range slices.Sorted(maps.Keys(s.prefs.Shortcuts)) {
-		n, err := strconv.Atoi(strings.TrimPrefix(id, inputShortcutPrefix))
-		if strings.HasPrefix(id, inputShortcutPrefix) && err == nil {
-			list = append(list, inputShortcut(mitv.Source{ID: n}))
+		keys := s.prefs.Shortcuts[id]
+		if !isInputShortcut(id) || keys == "" || seen[keys] {
+			continue
 		}
+		seen[keys] = true
+		list = append(list, shortcut{id: "input-group:" + keys, keys: keys,
+			run: func(s *store) {
+				s.each(func() {
+					if src, ok := s.inputForShortcut(keys); ok {
+						s.selectInput(src)
+					}
+				})
+			}})
 	}
 	return list
+}
+
+// Resolve on the current display only. A legacy configuration can map
+// several inputs to the same keys; never choose one by numeric ordering.
+func (s *store) inputForShortcut(keys string) (mitv.Source, bool) {
+	var found []mitv.Source
+	for _, src := range s.sources() {
+		if s.prefs.keys(s.inputShortcut(src)) == keys {
+			found = append(found, src)
+		}
+	}
+	if len(found) > 1 {
+		s.notice = locales.NoticeInputAmbiguous(s.monitor.Name)
+		return mitv.Source{}, false
+	}
+	if len(found) == 1 {
+		return found[0], true
+	}
+	for id, binding := range s.prefs.Shortcuts {
+		if key, _, _, ok := inputShortcutID(id); ok && key == s.monitor.Key && binding == keys {
+			s.notice = locales.NoticeInputUnavailable(s.monitor.Name)
+			break
+		}
+	}
+	return mitv.Source{}, false
 }
 
 // keys is a shortcut's accelerator: the user's, else the default; "" when
@@ -93,6 +181,9 @@ func (s *store) boundShortcuts() []shortcut {
 func (s *settings) keys(sc shortcut) string {
 	if k, ok := s.Shortcuts[sc.id]; ok {
 		return k
+	}
+	if _, _, id, ok := inputShortcutID(sc.id); ok {
+		return s.Shortcuts[inputShortcutPrefix+strconv.Itoa(id)]
 	}
 	return sc.keys
 }
@@ -121,9 +212,10 @@ func (s *store) registerShortcuts() {
 	}
 }
 
-// press runs a shortcut whose keys went down and, for one that holds,
-// again and again while they stay down. Presses heard while it is held are
-// the keyboard's repeat (Windows): the loop has taken over from them.
+// press runs a shortcut whose keys went down, once they go up for one that
+// waits for it, and, for one that holds, again and again while they stay
+// down. Presses heard while it is held are the keyboard's repeat (Windows):
+// the loop has taken over from them.
 func (s *store) press(sc shortcut, keys string) {
 	if s.held == sc.id {
 		return
@@ -132,6 +224,20 @@ func (s *store) press(sc shortcut, keys string) {
 		sc.run(s)
 		s.adjusted(sc.hud)
 		s.redraw()
+	}
+	if sc.onRelease {
+		s.held = sc.id
+		go func() {
+			for s.keyHeld(keys) {
+				time.Sleep(holdPoll)
+			}
+			time.Sleep(releaseSettle)
+			mygo.RunOnMain(func() {
+				s.held = ""
+				step()
+			})
+		}()
+		return
 	}
 	step()
 	if !sc.hold {
@@ -170,6 +276,22 @@ func (s *store) record(id string) {
 func (s *store) setKeys(id, keys string) {
 	if s.prefs.Shortcuts == nil {
 		s.prefs.Shortcuts = map[string]string{}
+	}
+	// One target per display and channel for a given accelerator. Explicit
+	// empty overrides also disable a conflicting inherited legacy binding.
+	if key, route, _, ok := inputShortcutID(id); ok && keys != "" {
+		for other, binding := range s.prefs.Shortcuts {
+			k, r, _, valid := inputShortcutID(other)
+			if valid && k == key && r == route && other != id && binding == keys {
+				s.prefs.Shortcuts[other] = ""
+			}
+		}
+		for _, src := range s.sources() {
+			sc := s.inputShortcut(src)
+			if sc.id != id && s.prefs.keys(sc) == keys {
+				s.prefs.Shortcuts[sc.id] = ""
+			}
+		}
 	}
 	s.prefs.Shortcuts[id], s.dirty = keys, true
 	s.notice = ""

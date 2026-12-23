@@ -152,9 +152,14 @@ func symbolValue(lib uintptr, name string) uintptr {
 // display alone when none is external.
 func Targets() []Monitor {
 	load()
-	ids, err := onlineIDs()
-	if err != nil {
-		return nil
+	var active [16]uint32
+	var n uint32
+	cgGetActiveDisplayList(uint32(len(active)), &active[0], &n)
+	ids := active[:n]
+	if mirroring.Load() > 0 { // a display InputMirror mirrors is online, not active
+		if online, err := onlineIDs(); err == nil {
+			ids = online
+		}
 	}
 	main := cgMainDisplayID()
 	var external []uint32

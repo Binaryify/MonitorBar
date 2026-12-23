@@ -2,8 +2,14 @@ package display
 
 import (
 	"errors"
+	"sync/atomic"
 	"time"
 )
+
+// mirroring counts the layouts InputMirrors changed, or are changing: only
+// then does Targets list mirrored displays, so mirroring the user set up in
+// System Settings stays as it was.
+var mirroring atomic.Int32
 
 // MirrorLayout is an owned, retained snapshot; callers must release it.
 type MirrorLayout interface{ Release() }
@@ -67,13 +73,16 @@ func (m *InputMirror) Arm() error {
 	if err != nil {
 		return err
 	}
+	mirroring.Add(1) // before the display callbacks of the change
 	if err = m.Backend.Mirror(); err != nil {
+		mirroring.Add(-1)
 		before.Release()
 		return err
 	}
 	after, err := m.Backend.Snapshot()
 	if err != nil {
 		_ = m.Backend.Restore(before)
+		mirroring.Add(-1)
 		before.Release()
 		return err
 	}
@@ -100,6 +109,7 @@ func (m *InputMirror) release() {
 	m.saved.Release()
 	m.owned.Release()
 	m.saved, m.owned = nil, nil
+	mirroring.Add(-1)
 	m.restorePending = false
 }
 

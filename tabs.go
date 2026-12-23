@@ -71,17 +71,23 @@ func (p *panel) hero(c *ui.Context) {
 			caption = locales.ModeHiDPI(m.PixelWidth, m.PixelHeight, m.RefreshRate)
 		}
 	}
+	w, h := monitorPreviewSize(s.current)
+	fontSize := float32(22)
+	if w < h {
+		fontSize = 16
+	}
 	ui.Column(c).Children(func() {
 		// A soft elliptical glow under the screen, brighter as the picture is.
-		ui.Column(c).Height(186).AlignItems(ui.Center).Justify(ui.Center).Draw(func(pt *ui.Painter, r ui.Rect) {
-			oval := ui.Rect{X: r.X + r.W/2 - 125, Y: r.Y + r.H/2 - 44, W: 250, H: 100}
+		ui.Column(c).Height(h + 35).AlignItems(ui.Center).Justify(ui.Center).Draw(func(pt *ui.Painter, r ui.Rect) {
+			glowW, glowH := w-18, h*0.66
+			oval := ui.Rect{X: r.X + (r.W-glowW)/2, Y: r.Y + (r.H-glowH)/2, W: glowW, H: glowH}
 			pt.Shadow(oval, 50, 0, 0, 50, 6, accent.Alpha(0.1+0.26*glow))
 		}).Children(func() {
-			ui.Box(c).Size(268, 151).Radius(8).Padding(4).Background(ui.RGB(4, 4, 4)).Border(0.8, ui.RGBA(255, 255, 255, 0.16)).Children(func() {
+			ui.Box(c).Size(w, h).Radius(8).Padding(4).Background(ui.RGB(4, 4, 4)).Border(0.8, ui.RGBA(255, 255, 255, 0.16)).Children(func() {
 				ui.Column(c).Fill().Radius(5).Center().Gap(5).
 					Gradient(accent.Alpha(0.05+0.3*glow), ui.RGB(0, 0, 0), 135).Children(func() {
-					ui.Text(c, title).FontSize(22).FontWeight(600).LetterSpacing(-0.4).FontFeatures("tnum")
-					ui.Text(c, caption).FontSize(10).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.6))
+					ui.Text(c, title).TextColor(ui.RGB(240, 240, 240)).FontSize(fontSize).FontWeight(600).LetterSpacing(-0.4).FontFeatures("tnum")
+					ui.Text(c, caption).MaxWidth(w - 20).TextAlign(ui.Center).FontSize(10).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.6))
 				})
 			})
 			ui.Box(c).Size(30, 18).Gradient(ui.RGB(51, 51, 51), ui.RGB(26, 26, 26), 180)
@@ -89,9 +95,9 @@ func (p *panel) hero(c *ui.Context) {
 		})
 		ui.Row(c).Gap(5).Padding(8, 6, 0, 6).Children(func() {
 			ui.Box(c).Size(4, 4).Radius(2).Background(accent)
-			ui.Text(c, locales.CurrentMode()).FontSize(9).Bold().LetterSpacing(1.1).TextColor(muted).Grow(1)
+			ui.Text(c, locales.CurrentMode()).FontSize(9).Bold().LetterSpacing(1.1).TextColor(c.Theme().TextMuted).Grow(1)
 			if s.monitor.Connection != "" {
-				ui.Text(c, s.monitor.Connection).FontSize(9).FontWeight(600).TextColor(accent)
+				ui.Text(c, s.monitor.Connection).FontSize(9).FontWeight(600).TextColor(c.Theme().Accent)
 			}
 		})
 	})
@@ -277,7 +283,7 @@ func (p *panel) shortcuts(c *ui.Context) {
 			if runtime.GOOS == "darwin" {
 				hint = locales.ShortcutHintMac()
 			}
-			ui.Text(c, hint).FontSize(10).TextColor(muted)
+			ui.Text(c, hint).FontSize(10).TextColor(c.Theme().TextMuted)
 		}
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, locales.ShowHud()).FontSize(11).Grow(1)
@@ -294,30 +300,60 @@ func (p *panel) shortcuts(c *ui.Context) {
 			}
 			ui.Text(c, fmt.Sprint(int(step))).FontSize(11)
 		})
+		p.sleepMode(c)
 		if mediakeys.Supported {
 			p.mediaKeys(c)
 		}
 	})
 }
 
+// sleepMode chooses what the power button and its shortcut do: the system's
+// display sleep, or turning the display off over DDC/CI (#26).
+func (p *panel) sleepMode(c *ui.Context) {
+	s := p.s
+	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, locales.SleepMode()).FontSize(11).Grow(1)
+		for _, power := range []bool{false, true} {
+			label := locales.SleepModeSleep()
+			if power {
+				label = locales.SleepModePower()
+			}
+			e := chip(c.Key(label), s.prefs.PowerOff == power).Height(26).PaddingX(12)
+			e.Children(func() { ui.Text(c, label).FontSize(11).FontWeight(500).SingleLine() })
+			if e.Clicked() && s.prefs.PowerOff != power {
+				s.prefs.PowerOff, s.dirty = power, true
+			}
+		}
+	})
+	note := locales.SleepModeSleepNote()
+	if s.prefs.PowerOff {
+		note = locales.SleepModePowerNote()
+	}
+	ui.Text(c, note).FontSize(10).TextColor(c.Theme().TextMuted)
+}
+
 // mediaKeys is the advanced choice to take the keyboard's brightness and
 // volume keys, which needs the Accessibility permission.
 func (p *panel) mediaKeys(c *ui.Context) {
 	s := p.s
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.MediaKeys()).FontSize(11).Grow(1)
-		on := s.prefs.MediaKeys
-		if ui.Switch(c.Key("media-keys"), &on).Label(locales.MediaKeys()).Changed() {
-			s.setMediaKeys(on)
-		}
-	})
+	keySwitch := func(key, label string, pref *bool) {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, label).FontSize(11).Grow(1)
+			on := *pref
+			if ui.Switch(c.Key(key), &on).Label(label).Changed() {
+				s.setMediaKeys(pref, on)
+			}
+		})
+	}
+	keySwitch("brightness-keys", locales.BrightnessKeys(), &s.prefs.BrightnessKeys)
+	keySwitch("volume-keys", locales.VolumeKeys(), &s.prefs.VolumeKeys)
 	if !s.mediaKeysDenied {
 		ui.Text(c, locales.MediaKeysNote()).
-			FontSize(10).TextColor(muted)
+			FontSize(10).TextColor(c.Theme().TextMuted)
 		return
 	}
 	ui.Text(c, locales.MediaKeysDenied()).
-		FontSize(10).TextColor(accent)
+		FontSize(10).TextColor(c.Theme().Accent)
 	if chipText(c.Key("media-keys-settings"), locales.MediaKeysSettings(), false) {
 		openAccessibility()
 	}
@@ -336,7 +372,7 @@ func (p *panel) followBuiltin(c *ui.Context) {
 			}
 		})
 		if !s.prefs.FollowBuiltin {
-			ui.Text(c, locales.FollowNote()).FontSize(10).TextColor(muted)
+			ui.Text(c, locales.FollowNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 			return
 		}
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -349,7 +385,7 @@ func (p *panel) followBuiltin(c *ui.Context) {
 		}
 		if s.lastBuiltin >= 0 {
 			ui.Text(c, locales.FollowStatus(int(math.Round(s.lastBuiltin*100)), int(math.Round(s.followTarget)))).
-				FontSize(10).TextColor(muted)
+				FontSize(10).TextColor(c.Theme().TextMuted)
 		}
 	})
 }
@@ -372,7 +408,7 @@ func (p *panel) autoSwitch(c *ui.Context) {
 			}
 		})
 		if !s.prefs.AutoSwitch {
-			ui.Text(c, locales.AutoNote()).FontSize(10).TextColor(muted)
+			ui.Text(c, locales.AutoNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 			return
 		}
 		row := func(key, label string, at *time.Time, scene *string) {
@@ -392,7 +428,7 @@ func (p *panel) autoSwitch(c *ui.Context) {
 		}
 		row("day", locales.AutoDay(), &s.dayStart, &s.prefs.DayScene)
 		row("night", locales.AutoNight(), &s.nightStart, &s.prefs.NightScene)
-		ui.Text(c, s.autoStatus()).FontSize(10).TextColor(muted)
+		ui.Text(c, s.autoStatus()).FontSize(10).TextColor(c.Theme().TextMuted)
 	})
 }
 
@@ -409,7 +445,7 @@ func (p *panel) modes(c *ui.Context) {
 				ui.Row(c).Gap(8).Children(func() {
 					ui.Text(c, s.current.Title()).FontSize(22).FontWeight(600).FontFeatures("tnum").Grow(1)
 					if s.current.HiDPI() {
-						ui.Text(c, "HiDPI").FontSize(11).TextColor(accent)
+						ui.Text(c, "HiDPI").FontSize(11).TextColor(c.Theme().Accent)
 					}
 				})
 			})
@@ -468,7 +504,7 @@ func (p *panel) resolutions(c *ui.Context, title, iconName string, modes []displ
 				if selected {
 					row.Background(accent.Alpha(0.14))
 				} else if row.Hovered() {
-					row.Background(ui.RGBA(255, 255, 255, 0.05))
+					row.Background(tint(c, 0.05))
 				}
 				row.Children(func() {
 					t := ui.Text(c, m.Title()).FontSize(12).FontFeatures("tnum").Grow(1)
@@ -479,8 +515,8 @@ func (p *panel) resolutions(c *ui.Context, title, iconName string, modes []displ
 					if m.HiDPI() {
 						detail = locales.ModeRendered(m.PixelWidth, m.PixelHeight)
 					}
-					ui.Text(c, detail).FontSize(10).TextColor(muted)
-					check := icon(c, "check").FontSize(10).TextColor(accent)
+					ui.Text(c, detail).FontSize(10).TextColor(c.Theme().TextMuted)
+					check := icon(c, "check").FontSize(10).TextColor(c.Theme().Accent)
 					if !selected {
 						check.Opacity(0)
 					}
@@ -496,9 +532,9 @@ func (p *panel) resolutions(c *ui.Context, title, iconName string, modes []displ
 				label, chevron = locales.ModesShowLess(), "chevronUp"
 			}
 			e := ui.ButtonBase(c.Key("more")).Height(28).PaddingX(9).Gap(8).Radius(8).
-				Label(label).Role(ui.RoleDisclosure).Expanded(*open).Cursor(ui.CursorPointer).TextColor(muted)
+				Label(label).Role(ui.RoleDisclosure).Expanded(*open).Cursor(ui.CursorPointer).TextColor(c.Theme().TextMuted)
 			if e.Hovered() || e.Pressed() {
-				e.Background(ui.RGBA(255, 255, 255, 0.05))
+				e.Background(tint(c, 0.05))
 			}
 			e.Children(func() {
 				ui.Text(c, label).FontSize(11).Grow(1)
@@ -541,14 +577,14 @@ func (p *panel) activity(c *ui.Context) {
 			legend(c, accent, locales.ActivityActive())
 		})
 	})
-	ui.Text(c, locales.ActivityNote()).FontSize(10).TextColor(muted)
+	ui.Text(c, locales.ActivityNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 }
 
 func (p *panel) dayBar(c *ui.Context, d usage.Day, today bool, peak int) {
 	const track = 110
 	ui.Column(c).Grow(1).Gap(6).AlignItems(ui.Center).
 		Tooltip(locales.ActivityDay(d.Day, duration(d.Awake), duration(d.Active))).Children(func() {
-		ui.Box(c).FillWidth().Height(track).Radius(4).Background(ui.RGBA(255, 255, 255, 0.06)).Children(func() {
+		ui.Box(c).FillWidth().Height(track).Radius(4).Background(tint(c, 0.06)).Children(func() {
 			for _, bar := range []struct {
 				seconds int
 				color   ui.Color
@@ -556,16 +592,16 @@ func (p *panel) dayBar(c *ui.Context, d usage.Day, today bool, peak int) {
 				ui.Box(c).Absolute().Left(0).Bottom(0).FillWidth().Height(track * float32(bar.seconds) / float32(peak)).Radius(4).Background(bar.color)
 			}
 		})
-		label := ui.Text(c, weekday(d.Day)).FontSize(9).TextColor(muted)
+		label := ui.Text(c, weekday(d.Day)).FontSize(9).TextColor(c.Theme().TextMuted)
 		if today {
-			label.Bold().TextColor(accent)
+			label.Bold().TextColor(c.Theme().Accent)
 		}
 	})
 }
 
 func statTile(c *ui.Context, title, value, iconName string) {
 	card(c, func() {
-		ui.Row(c).Gap(4).TextColor(muted).Children(func() {
+		ui.Row(c).Gap(4).TextColor(c.Theme().TextMuted).Children(func() {
 			icon(c, iconName).FontSize(10)
 			ui.Text(c, title).FontSize(10).FontWeight(500)
 		})
@@ -576,7 +612,7 @@ func statTile(c *ui.Context, title, value, iconName string) {
 func legend(c *ui.Context, color ui.Color, title string) {
 	ui.Row(c).Gap(4).Children(func() {
 		ui.Box(c).Size(8, 8).Radius(2).Background(color)
-		ui.Text(c, title).FontSize(9).TextColor(muted)
+		ui.Text(c, title).FontSize(9).TextColor(c.Theme().TextMuted)
 	})
 }
 
@@ -599,72 +635,96 @@ func weekday(day string) string {
 	return i18n.FormatDate(i18n.Locale(), t, i18n.DateOptions{Skeleton: "EEE"})
 }
 
-func (p *panel) inputMirroring(c *ui.Context) {
-	if runtime.GOOS != "darwin" || p.s.monitor.Builtin {
-		return
+func monitorPreviewSize(m display.Mode) (float32, float32) {
+	w, h := m.PixelWidth, m.PixelHeight
+	if w <= 0 || h <= 0 {
+		w, h = m.Width, m.Height
 	}
-	if p.s.ddc == nil && p.s.link == nil && !p.s.prefs.display(p.s.monitor.Key).InputMirroring {
-		return
+	if w <= 0 || h <= 0 {
+		return 268, 151
 	}
+	scale := float32(268) / float32(max(w, h))
+	return float32(w) * scale, float32(h) * scale
+}
 
+// inputMirroring has the display mirror the MacBook's own while it shows
+// another computer. The inputs are DDC/CI's, so a display on the LAN remote
+// has none of it, nor a Mac without a display of its own.
+func (p *panel) inputMirroring(c *ui.Context) {
 	s := p.s
+	if runtime.GOOS != "darwin" || s.monitor.Builtin || s.link != nil {
+		return
+	}
+	if active := s.mirror != nil && s.mirror.Suspended(); !active && !s.hasBuiltin {
+		return
+	}
+	if s.ddc == nil && !s.prefs.display(s.monitor.Key).InputMirroring {
+		return
+	}
 	card(c, func() {
-		if ui.Switch(c.Key("input-mirror-global"), &s.prefs.InputMirroring).Label(locales.MirrorSwitch()).Changed() {
-			s.dirty = true
-			s.pollInputs()
+		toggle := func(key, label string, on *bool) {
+			if ui.Switch(c.Key(key), on).Label(label).Changed() {
+				s.dirty = true
+				s.pollInputs()
+			}
 		}
-		ui.Text(c, locales.MirrorNote()).FontSize(10).TextColor(muted)
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			icon(c, "plug").FontSize(13)
+			ui.Text(c, locales.MirrorSwitch()).FontSize(12).FontWeight(600).Grow(1)
+			toggle("input-mirror-global", locales.MirrorSwitch(), &s.prefs.InputMirroring)
+		})
+		ui.Text(c, locales.MirrorNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 		if !s.prefs.InputMirroring {
 			return
 		}
 		d := s.prefs.display(s.monitor.Key)
-		if ui.Switch(c.Key("input-mirror-display"), &d.InputMirroring).Label(locales.MirrorDisplay()).Changed() {
-			s.dirty = true
-			s.pollInputs()
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, locales.MirrorDisplay()).FontSize(11).Grow(1)
+			toggle("input-mirror-display", locales.MirrorDisplay(), &d.InputMirroring)
+		})
+		if !d.InputMirroring { // the inputs stay as they are while it is on
+			p.mirrorInput(c, "mirror-mac", locales.MirrorMac(), &d.MacInput, d.macInput())
+			p.mirrorInput(c, "mirror-win", locales.MirrorWindows(), &d.WindowsInput, d.winInput())
+			return
 		}
-		if !d.InputMirroring {
-			codes := []int{0x11, 0x12, 0x0f, 0x10, 0x13, 0x19, 0x1b, 0x1c}
-			labels := make([]string, len(codes))
-			for i, v := range codes {
-				labels[i] = fmt.Sprintf("%s (0x%02X)", display.InputName(v), v)
-			}
-			choose := func(key, label string, value *int, effective int) {
-				index := slices.Index(codes, effective)
-				chosen := ""
-				if index >= 0 {
-					chosen = labels[index]
-				}
-				if ui.Select(c.Key(key), &chosen, labels).Label(label).Changed() {
-					index = slices.Index(labels, chosen)
-					if index < 0 {
-						return
-					}
-					*value = codes[index]
-					s.dirty = true
-					if s.mirror == nil || !s.mirror.Suspended() {
-						s.mirror = nil
-					}
+		ui.Row(c).Gap(6).Children(func() {
+			for _, to := range []struct {
+				key, label string
+				input      int
+			}{{"mirror-go-mac", locales.MirrorReturnMac(), d.macInput()}, {"mirror-go-windows", locales.MirrorGoWindows(), d.winInput()}} {
+				e := chip(c.Key(to.key), false).Height(30).Grow(1).Basis(0).Tooltip(display.InputName(to.input))
+				e.Children(func() { ui.Text(c, to.label).FontSize(11).FontWeight(500).SingleLine() })
+				if e.Clicked() {
+					s.switchInput(to.input)
 				}
 			}
-			choose("mirror-mac", locales.MirrorMac(), &d.MacInput, d.macInput())
-			choose("mirror-win", locales.MirrorWindows(), &d.WindowsInput, d.winInput())
+		})
+		if chipText(c.Key("mirror-restore"), locales.MirrorRestoreLayout(), false) && s.mirror != nil {
+			s.finishMirror(s.mirror.Stop())
 		}
-		ui.Textf(c, "Mac: %s (0x%02X) · Windows: %s (0x%02X)", display.InputName(d.macInput()), d.macInput(), display.InputName(d.winInput()), d.winInput()).FontSize(10).TextColor(muted)
-		if d.InputMirroring {
-			ui.Row(c).Gap(6).Children(func() {
-				if chipText(c.Key("mirror-go-mac"), locales.MirrorReturnMac(), false) {
-					s.switchInput(d.macInput())
-				}
-				if chipText(c.Key("mirror-go-windows"), locales.MirrorGoWindows(), false) {
-					s.switchInput(d.winInput())
-				}
-			})
-			reset := chip(c.Key("mirror-restore"), false).Height(24).Label(locales.MirrorRestoreLayout())
-			reset.Children(func() { ui.Text(c, locales.MirrorRestoreLayout()).FontSize(10) })
-			if reset.Clicked() && s.mirror != nil {
-				s.finishMirror(s.mirror.Stop())
-			}
-		}
+	})
+}
 
+// mirrorInputs are the DDC/CI inputs a computer can be on.
+var mirrorInputs = []int{0x11, 0x12, 0x0f, 0x10, 0x13, 0x19, 0x1b, 0x1c}
+
+// mirrorInput chooses the input one of the computers is on.
+func (p *panel) mirrorInput(c *ui.Context, key, label string, value *int, current int) {
+	labels := make([]string, len(mirrorInputs))
+	for i, id := range mirrorInputs {
+		labels[i] = fmt.Sprintf("%s (0x%02X)", display.InputName(id), id)
+	}
+	ui.Row(c.Key(key)).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, label).FontSize(11).Grow(1)
+		chosen := ""
+		if i := slices.Index(mirrorInputs, current); i >= 0 {
+			chosen = labels[i]
+		}
+		if ui.Select(c.Key(key+"-input"), &chosen, labels).Label(label).Width(160).Changed() {
+			*value, p.s.dirty = mirrorInputs[slices.Index(labels, chosen)], true
+			if p.s.mirror == nil || !p.s.mirror.Suspended() {
+				p.s.mirror = nil // made anew with the inputs chosen
+			}
+		}
 	})
 }

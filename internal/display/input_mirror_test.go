@@ -234,3 +234,21 @@ func TestWindowsConfirmationPreservesManualLayoutAfterPrearm(t *testing.T) {
 		t.Fatal("restored over external ownership")
 	}
 }
+
+// Targets lists mirrored displays only while an InputMirror holds a layout,
+// however the change ended.
+func TestMirroringCountsHeldLayouts(t *testing.T) {
+	start := mirroring.Load()
+	m, f := controller()
+	f.failMirror = true
+	if m.Arm() == nil || mirroring.Load() != start {
+		t.Fatalf("%d held after a failed change", mirroring.Load()-start)
+	}
+	f.failMirror = false
+	if err := m.Arm(); err != nil || mirroring.Load() != start+1 {
+		t.Fatalf("%d held while mirrored (%v)", mirroring.Load()-start, err)
+	}
+	if err := m.Stop(); err != nil || mirroring.Load() != start {
+		t.Fatalf("%d held after restoring (%v)", mirroring.Load()-start, err)
+	}
+}
