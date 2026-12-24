@@ -208,14 +208,21 @@ func (a *app) resize(height int) {
 
 // pointArrow aims the arrow at the icon's middle, wherever the panel was
 // placed against the screen's edges.
+//
+// The first call shows the panel, and a window that takes the focus from it
+// closes it right then, leaving no a.flyout; a closed window does nothing.
 func (a *app) pointArrow() {
-	if corner, ok := a.corner(panelWidth, a.flyout.Bounds().Height); ok {
-		a.flyout.SetBounds(corner)
+	w := a.flyout
+	if w == nil {
 		return
 	}
-	icon, win := a.tray.Bounds(), a.flyout.Bounds()
+	if corner, ok := a.corner(panelWidth, w.Bounds().Height); ok {
+		w.SetBounds(corner)
+		return
+	}
+	icon, win := a.tray.Bounds(), w.Bounds()
 	a.panel.arrowX = float32(icon.X + icon.Width/2 - win.X)
-	a.flyout.Invalidate()
+	w.Invalidate()
 }
 
 // corner is where the panel (or the HUD) goes when the icon's place is
