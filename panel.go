@@ -45,6 +45,8 @@ type panel struct {
 	overviewHeight float32 // every tab takes it, once measured (#9)
 	settle         int     // frames still to draw while the sizes catch up
 	ownFrame       bool    // this frame was asked for by settle
+
+	keyboardHelp bool // the keyboard card explains itself
 }
 
 func (p *panel) view(c *ui.Context) {

@@ -390,5 +390,100 @@
   "mirrorWindows": "Windows input",
   "mirrorReturnMac": "Switch to Mac",
   "mirrorGoWindows": "Switch to Windows",
-  "mirrorRestoreLayout": "Restore extended layout"
+  "mirrorRestoreLayout": "Restore extended layout",
+  "keyboard": "Keyboard and Mouse Follow the Input",
+  "keyboardNote": "One keyboard and mouse for a Mac and a Windows PC on this display: switch the input in MonitorBar and they go along. Turn this on in MonitorBar on both computers, on the same network.",
+  "keyboardWaiting": "Waiting for the PC. In MonitorBar on Windows, enter this Mac’s address: {address}",
+  "@keyboardWaiting": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardPortTaken": "Can’t wait for the PC: port {port, number, ::group-off} is in use",
+  "@keyboardPortTaken": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "keyboardAddress": "The Mac’s address",
+  "keyboardConnect": "Connect",
+  "keyboardNoAddress": "Enter the address that MonitorBar shows on the Mac",
+  "keyboardConnecting": "Connecting…",
+  "keyboardUnreachable": "Can’t reach {address}, trying again. Is MonitorBar running there with this turned on?",
+  "@keyboardUnreachable": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardPairedElsewhere": "One of the computers is paired with another one. Unpair it there and connect again.",
+  "keyboardRefused": "Pairing was refused. Turn this off and on to try again.",
+  "keyboardCompare": "Does {name} show the same code? Confirm on both computers.",
+  "@keyboardCompare": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardConfirmThere": "Now confirm on {name}",
+  "@keyboardConfirmThere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardCodeSame": "Same",
+  "keyboardCodeDiffers": "Different",
+  "keyboardConnected": "Connected to {name}",
+  "@keyboardConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardThere": "The keyboard and mouse are with {name}",
+  "@keyboardThere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardHere": "Using the keyboard and mouse of {name}",
+  "@keyboardHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardInput": "The other computer’s input",
+  "keyboardInputNone": "Not set",
+  "keyboardInputMissing": "One step left: choose the input the other computer is connected to, or the keyboard and mouse won’t follow",
+  "keyboardHelp": "How to Use",
+  "keyboardHelpSetup": "Set up once",
+  "keyboardHelpTurnOn": "Run MonitorBar on both computers, on the same network, and turn this on. The Mac also needs the Accessibility permission.",
+  "keyboardHelpConnect": "On Windows, enter the address this card shows on the Mac and click Connect.",
+  "keyboardHelpPair": "Once both show the same 6 digits, click Same on each.",
+  "keyboardHelpInput": "On each computer, choose the other computer’s input. With Windows on DP and the Mac on USB-C, choose DP on the Mac and USB-C on Windows.",
+  "keyboardHelpUse": "Every day",
+  "keyboardHelpGo": "To switch, click Switch Now or an input in Overview, or press an input’s shortcut. The picture, keyboard and mouse go together.",
+  "keyboardHelpBack": "To come back, do the same in MonitorBar on the other computer, with the same keyboard and mouse.",
+  "keyboardHelpSwap": "With the swap on, ⌘ on a Mac keyboard is Ctrl on Windows, and Ctrl on a Windows keyboard is ⌘ on the Mac.",
+  "keyboardHelpRescue": "If they don’t come back, press Ctrl+Alt+Shift+Esc.",
+  "keyboardHelpLimits": "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator windows.",
+  "keyboardSwap": "Swap Ctrl and ⌘ on the other computer",
+  "keyboardGo": "Switch Now",
+  "keyboardUnpair": "Unpair",
+  "keyboardEscape": "Ctrl+Alt+Shift+Esc brings them back at any time. The display’s own buttons don’t move them.",
+  "noticeKeyboardStayed": "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing",
+  "noticeKeyboardKey": "Can’t save the key for pairing"
 }

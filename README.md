@@ -47,6 +47,7 @@ MonitorBar 只在 REDMI 显示器 G Pro 27U 2026 上测试过，不保证在你�
 - **自动更新**：定期检查 GitHub 上的新版本，在面板底部提示，一键下载并重启；更新包经签名校验，只下载变化的部分。
 - 显示器不支持的功能不会出现在界面上。
 - **输入源联动镜像**（MacBook + 支持 DDC/CI 的外接显示器，默认关闭）：和另一台电脑共用显示器时，切到对方前先让外接显示器镜像内屏，避免 macOS 留着一块看不见的扩展桌面；切回 Mac 后恢复原来的排列和模式。在「画面」页开启并选择两台电脑各自的输入源，限制见 [说明](docs/input-aware-mirroring.md)。
+- **键鼠跟随输入源**（一台 Mac + 一台 Windows，默认关闭）：两台电脑共用一台显示器和一套键鼠，在 MonitorBar 里切换输入源后，键盘鼠标跟着画面到另一台，不需要 USB 切换器，设置方法见[下文](#键鼠跟随输入源)。
 - **外观**：默认深色，可在「⋯ → 外观」中改为浅色或跟随系统。
 - **多语言**：简体中文和英文，跟随系统语言，也可在「⋯ → 语言」中切换。文案在 `locales/` 下（`en.json` 为源语言），改动后运行 `go tool mygo generate` 重新生成 `catalog_gen.go`。
 - 单个可执行文件，无 webview，空闲时不占 CPU；中文界面，深色主题。
@@ -54,6 +55,24 @@ MonitorBar 只在 REDMI 显示器 G Pro 27U 2026 上测试过，不保证在你�
 ### 完整画面场景
 
 自定义场景保存硬件亮度、软件调暗、色温，以及显示器支持的 DDC/CI 对比度、锐度和 RGB 增益；输入源、音量、分辨率与刷新率不受影响。每台显示器首次成功完整读取 DDC/CI 时保存独立的持久基线。内置场景保留预设亮度与色温，其余画面控制恢复基线。「恢复默认」恢复整份基线，并非显示器出厂重置。同步开启时，每台显示器恢复自己的基线；未记录或不支持的控制保持不变。旧版场景仍可使用。
+
+### 键鼠跟随输入源
+
+键鼠插在哪台电脑上都可以，按键和鼠标操作经局域网加密传给另一台。两台电脑都要运行 MonitorBar，并在同一网络内。第一次设置时，两台电脑各需要能操作一次（可以临时换插键鼠）：
+
+1. Mac：在「画面 → 键鼠跟随输入源」打开开关，允许「辅助功能」权限，记下显示的地址。
+2. Windows：打开同一个开关，填写 Mac 的地址，点「连接」。
+3. 两边会显示同一个 6 位数字，各点一次「一样，配对」。只需要配对一次。
+4. 在两台电脑上各自选好「另一台电脑的输入源」。
+
+之后用面板按钮或输入源快捷键切换，键鼠就会跟随。切回来时，用传过去的键鼠操作另一台的 MonitorBar 即可，建议给两台都录制输入源快捷键。
+
+- 「立即切过去」把画面和键鼠一起切到另一台电脑；卡片标题旁的「?」里有完整的使用说明。
+- 随时按 **Ctrl+Alt+Shift+Esc** 收回键鼠。直接使用另一台电脑自己的键鼠，或者网络断开时，也会自动收回；10 秒内恢复连接会自动接上。
+- 只有在 MonitorBar 里切换才会跟随，用显示器的实体按键或遥控器切换时不会，此时可以按一次对应的输入源快捷键，让键鼠跟过去。
+- 可以打开「到另一台时互换 Ctrl 与 ⌘」（默认关闭）：打开后，在 Windows 键盘上按 Ctrl+C，到 Mac 上就是 ⌘C。开关对从本机传出去的键盘生效，两台电脑各自设置。
+- 传来的键鼠不能操作 Windows 的锁屏和 UAC 弹窗，遇到时键鼠会自动回到原来的电脑，解锁后再切换一次即可；以管理员身份运行的窗口也收不到。键鼠插在 Windows 上时，如果切换时前台是管理员窗口，按键可能传不过去。Mac 有密码框处于输入状态时，macOS 不允许其他程序读取按键。
+- 不包含剪贴板和文件共享。
 
 ### 普通显示器也能用
 
@@ -136,6 +155,7 @@ git tag v1.0.0 && git push origin v1.0.0
 | `panel.go` / `tabs.go` / `widgets.go` / `icons.go` | 界面 |
 | `internal/mitv` | 澎湃 OS 局域网接口与发现 |
 | `internal/display` | 平台层：显示器信息、分辨率、Gamma、DDC/CI、亮屏与空闲时间 |
+| `keyboard.go` / `internal/kvm` | 键鼠跟随输入源：配对与加密连接、两端的键鼠拦截和注入 |
 | `internal/usage` | 屏幕时间，每 30 秒采样，保留 60 天 |
 | `internal/schedule` | 自动切换：按设定时间判断白天或夜晚 |
 
@@ -151,6 +171,7 @@ git tag v1.0.0 && git push origin v1.0.0
 
 - [mygo](https://github.com/egoist/mygo)：Go 桌面应用框架
 - [LGwebOS-menubar](https://github.com/gabrielgreco1/LGwebOS-menubar)：界面设计的灵感来源
+- [DuoInput](https://github.com/Eginn-33/DuoInput)（MIT，© 2026 VIATREE LLC）：「键鼠跟随输入源」的键位表与两端键鼠拦截、注入的实现移植自它，许可证见 [LICENSE-DuoInput](internal/kvm/LICENSE-DuoInput)
 - 图标风格参考 [Lucide](https://lucide.dev)
 
 ## English
@@ -159,6 +180,8 @@ REDMI monitors do not support DDC/CI, so the usual tools (MonitorControl, Better
 
 
 Custom scenes save hardware brightness, software dimming, warmth, and supported DDC/CI contrast, sharpness and RGB gains. Input, volume, resolution and refresh rate stay unchanged. Each display keeps a persistent baseline from its first successful full DDC/CI read. Built-in scenes use their preset brightness and warmth and restore the other picture controls from that baseline. **Restore Defaults** restores the complete captured baseline, not factory settings. With sync enabled, each display restores its own baseline. Missing or unsupported controls stay unchanged, and older scenes remain compatible.
+
+**Keyboard and mouse follow the input** (off by default) lets a Mac and a Windows PC on one display share one keyboard and mouse: switch the input in MonitorBar and they go along, encrypted over the local network. Turn it on under **Picture** on both computers, enter the Mac's address on Windows, compare the 6-digit code, and choose the other computer's input on each. Ctrl+Alt+Shift+Esc brings them back at any time. Switching with the display's own buttons doesn't move them, and they don't reach the Windows lock screen, UAC prompts or windows running as administrator. Parts are ported from [DuoInput](https://github.com/Eginn-33/DuoInput) (MIT).
 
 ## 许可证
 

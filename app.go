@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/binaryify/MonitorBar/internal/display"
+	"github.com/binaryify/MonitorBar/internal/kvm"
 	"github.com/binaryify/MonitorBar/internal/usage"
 	"github.com/binaryify/MonitorBar/locales"
 )
@@ -91,6 +92,7 @@ func (a *app) ready(show bool) {
 	}()
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		a.s.stopMirrors()
+		a.s.keyboard.Stop()
 		a.s.save()
 		display.RestoreGamma()
 		for _, o := range a.s.outputs {
@@ -104,13 +106,17 @@ func (a *app) ready(show bool) {
 	a.s.bindShortcuts = true
 	a.s.registerShortcuts()
 	a.s.syncMediaKeys()
+	a.s.keyboard = kvm.New(func() { a.s.post(func() {}) }, func(p kvm.Peer) { a.s.post(func() { a.s.keyboardPaired(p) }) })
+	a.s.startKeyboard()
 	a.s.detect()
 	a.s.autoCheck()
-	go func() { // the media keys' permission, and the inputs that mirroring follows
+	go func() { // the permission to take keys, and the inputs that mirroring follows
 		for range time.Tick(time.Second) {
 			mygo.RunOnMain(func() {
-				denied := a.s.mediaKeysDenied
-				if a.s.syncMediaKeys(); denied != a.s.mediaKeysDenied {
+				keys, keyboard := a.s.mediaKeysDenied, a.s.keyboardDenied
+				a.s.syncMediaKeys()
+				a.s.checkKeyboardAccess()
+				if keys != a.s.mediaKeysDenied || keyboard != a.s.keyboardDenied {
 					a.s.redraw()
 				}
 				a.s.pollInputs()

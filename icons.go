@@ -34,6 +34,7 @@ func init() {
 		"clock":       `<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>`,
 		"calendar":    `<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>`,
 		"keyboard":    `<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/>`,
+		"help":        `<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>`,
 		"thermometer": `<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z"/>`,
 		"minus":       `<path d="M5 12h14"/>`,
 		"plus":        `<path d="M5 12h14"/><path d="M12 5v14"/>`,

@@ -1672,3 +1672,395 @@ func MirrorRestoreLayout() string { return In(i18n.Locale()).MirrorRestoreLayout
 func (msgs Messages) MirrorRestoreLayout() string {
 	return Catalog.Format(msgs.locale, "mirrorRestoreLayout", nil)
 }
+
+// Keyboard says "Keyboard and Mouse Follow the Input"
+// in the language the app shows.
+func Keyboard() string { return In(i18n.Locale()).Keyboard() }
+
+// Keyboard says "Keyboard and Mouse Follow the Input"
+// in the language of msgs.
+func (msgs Messages) Keyboard() string {
+	return Catalog.Format(msgs.locale, "keyboard", nil)
+}
+
+// KeyboardNote says "One keyboard and mouse for a Mac and a Windows PC on this display: switch the input in MonitorBar and they go along. …"
+// in the language the app shows.
+func KeyboardNote() string { return In(i18n.Locale()).KeyboardNote() }
+
+// KeyboardNote says "One keyboard and mouse for a Mac and a Windows PC on this display: switch the input in MonitorBar and they go along. …"
+// in the language of msgs.
+func (msgs Messages) KeyboardNote() string {
+	return Catalog.Format(msgs.locale, "keyboardNote", nil)
+}
+
+// KeyboardWaiting says "Waiting for the PC. In MonitorBar on Windows, enter this Mac’s address: {address}"
+// in the language the app shows.
+func KeyboardWaiting(address string) string { return In(i18n.Locale()).KeyboardWaiting(address) }
+
+// KeyboardWaiting says "Waiting for the PC. In MonitorBar on Windows, enter this Mac’s address: {address}"
+// in the language of msgs.
+func (msgs Messages) KeyboardWaiting(address string) string {
+	return Catalog.Format(msgs.locale, "keyboardWaiting", map[string]any{"address": address})
+}
+
+// KeyboardPortTaken says "Can’t wait for the PC: port {port, number, ::group-off} is in use"
+// in the language the app shows.
+func KeyboardPortTaken(port int) string { return In(i18n.Locale()).KeyboardPortTaken(port) }
+
+// KeyboardPortTaken says "Can’t wait for the PC: port {port, number, ::group-off} is in use"
+// in the language of msgs.
+func (msgs Messages) KeyboardPortTaken(port int) string {
+	return Catalog.Format(msgs.locale, "keyboardPortTaken", map[string]any{"port": port})
+}
+
+// KeyboardAddress says "The Mac’s address"
+// in the language the app shows.
+func KeyboardAddress() string { return In(i18n.Locale()).KeyboardAddress() }
+
+// KeyboardAddress says "The Mac’s address"
+// in the language of msgs.
+func (msgs Messages) KeyboardAddress() string {
+	return Catalog.Format(msgs.locale, "keyboardAddress", nil)
+}
+
+// KeyboardConnect says "Connect"
+// in the language the app shows.
+func KeyboardConnect() string { return In(i18n.Locale()).KeyboardConnect() }
+
+// KeyboardConnect says "Connect"
+// in the language of msgs.
+func (msgs Messages) KeyboardConnect() string {
+	return Catalog.Format(msgs.locale, "keyboardConnect", nil)
+}
+
+// KeyboardNoAddress says "Enter the address that MonitorBar shows on the Mac"
+// in the language the app shows.
+func KeyboardNoAddress() string { return In(i18n.Locale()).KeyboardNoAddress() }
+
+// KeyboardNoAddress says "Enter the address that MonitorBar shows on the Mac"
+// in the language of msgs.
+func (msgs Messages) KeyboardNoAddress() string {
+	return Catalog.Format(msgs.locale, "keyboardNoAddress", nil)
+}
+
+// KeyboardConnecting says "Connecting…"
+// in the language the app shows.
+func KeyboardConnecting() string { return In(i18n.Locale()).KeyboardConnecting() }
+
+// KeyboardConnecting says "Connecting…"
+// in the language of msgs.
+func (msgs Messages) KeyboardConnecting() string {
+	return Catalog.Format(msgs.locale, "keyboardConnecting", nil)
+}
+
+// KeyboardUnreachable says "Can’t reach {address}, trying again. Is MonitorBar running there with this turned on?"
+// in the language the app shows.
+func KeyboardUnreachable(address string) string {
+	return In(i18n.Locale()).KeyboardUnreachable(address)
+}
+
+// KeyboardUnreachable says "Can’t reach {address}, trying again. Is MonitorBar running there with this turned on?"
+// in the language of msgs.
+func (msgs Messages) KeyboardUnreachable(address string) string {
+	return Catalog.Format(msgs.locale, "keyboardUnreachable", map[string]any{"address": address})
+}
+
+// KeyboardPairedElsewhere says "One of the computers is paired with another one. Unpair it there and connect again."
+// in the language the app shows.
+func KeyboardPairedElsewhere() string { return In(i18n.Locale()).KeyboardPairedElsewhere() }
+
+// KeyboardPairedElsewhere says "One of the computers is paired with another one. Unpair it there and connect again."
+// in the language of msgs.
+func (msgs Messages) KeyboardPairedElsewhere() string {
+	return Catalog.Format(msgs.locale, "keyboardPairedElsewhere", nil)
+}
+
+// KeyboardRefused says "Pairing was refused. Turn this off and on to try again."
+// in the language the app shows.
+func KeyboardRefused() string { return In(i18n.Locale()).KeyboardRefused() }
+
+// KeyboardRefused says "Pairing was refused. Turn this off and on to try again."
+// in the language of msgs.
+func (msgs Messages) KeyboardRefused() string {
+	return Catalog.Format(msgs.locale, "keyboardRefused", nil)
+}
+
+// KeyboardCompare says "Does {name} show the same code? Confirm on both computers."
+// in the language the app shows.
+func KeyboardCompare(name string) string { return In(i18n.Locale()).KeyboardCompare(name) }
+
+// KeyboardCompare says "Does {name} show the same code? Confirm on both computers."
+// in the language of msgs.
+func (msgs Messages) KeyboardCompare(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardCompare", map[string]any{"name": name})
+}
+
+// KeyboardConfirmThere says "Now confirm on {name}"
+// in the language the app shows.
+func KeyboardConfirmThere(name string) string { return In(i18n.Locale()).KeyboardConfirmThere(name) }
+
+// KeyboardConfirmThere says "Now confirm on {name}"
+// in the language of msgs.
+func (msgs Messages) KeyboardConfirmThere(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardConfirmThere", map[string]any{"name": name})
+}
+
+// KeyboardCodeSame says "Same"
+// in the language the app shows.
+func KeyboardCodeSame() string { return In(i18n.Locale()).KeyboardCodeSame() }
+
+// KeyboardCodeSame says "Same"
+// in the language of msgs.
+func (msgs Messages) KeyboardCodeSame() string {
+	return Catalog.Format(msgs.locale, "keyboardCodeSame", nil)
+}
+
+// KeyboardCodeDiffers says "Different"
+// in the language the app shows.
+func KeyboardCodeDiffers() string { return In(i18n.Locale()).KeyboardCodeDiffers() }
+
+// KeyboardCodeDiffers says "Different"
+// in the language of msgs.
+func (msgs Messages) KeyboardCodeDiffers() string {
+	return Catalog.Format(msgs.locale, "keyboardCodeDiffers", nil)
+}
+
+// KeyboardConnected says "Connected to {name}"
+// in the language the app shows.
+func KeyboardConnected(name string) string { return In(i18n.Locale()).KeyboardConnected(name) }
+
+// KeyboardConnected says "Connected to {name}"
+// in the language of msgs.
+func (msgs Messages) KeyboardConnected(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardConnected", map[string]any{"name": name})
+}
+
+// KeyboardThere says "The keyboard and mouse are with {name}"
+// in the language the app shows.
+func KeyboardThere(name string) string { return In(i18n.Locale()).KeyboardThere(name) }
+
+// KeyboardThere says "The keyboard and mouse are with {name}"
+// in the language of msgs.
+func (msgs Messages) KeyboardThere(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardThere", map[string]any{"name": name})
+}
+
+// KeyboardHere says "Using the keyboard and mouse of {name}"
+// in the language the app shows.
+func KeyboardHere(name string) string { return In(i18n.Locale()).KeyboardHere(name) }
+
+// KeyboardHere says "Using the keyboard and mouse of {name}"
+// in the language of msgs.
+func (msgs Messages) KeyboardHere(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardHere", map[string]any{"name": name})
+}
+
+// KeyboardInput says "The other computer’s input"
+// in the language the app shows.
+func KeyboardInput() string { return In(i18n.Locale()).KeyboardInput() }
+
+// KeyboardInput says "The other computer’s input"
+// in the language of msgs.
+func (msgs Messages) KeyboardInput() string {
+	return Catalog.Format(msgs.locale, "keyboardInput", nil)
+}
+
+// KeyboardInputNone says "Not set"
+// in the language the app shows.
+func KeyboardInputNone() string { return In(i18n.Locale()).KeyboardInputNone() }
+
+// KeyboardInputNone says "Not set"
+// in the language of msgs.
+func (msgs Messages) KeyboardInputNone() string {
+	return Catalog.Format(msgs.locale, "keyboardInputNone", nil)
+}
+
+// KeyboardInputMissing says "One step left: choose the input the other computer is connected to, or the keyboard and mouse won’t follow"
+// in the language the app shows.
+func KeyboardInputMissing() string { return In(i18n.Locale()).KeyboardInputMissing() }
+
+// KeyboardInputMissing says "One step left: choose the input the other computer is connected to, or the keyboard and mouse won’t follow"
+// in the language of msgs.
+func (msgs Messages) KeyboardInputMissing() string {
+	return Catalog.Format(msgs.locale, "keyboardInputMissing", nil)
+}
+
+// KeyboardHelp says "How to Use"
+// in the language the app shows.
+func KeyboardHelp() string { return In(i18n.Locale()).KeyboardHelp() }
+
+// KeyboardHelp says "How to Use"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelp() string {
+	return Catalog.Format(msgs.locale, "keyboardHelp", nil)
+}
+
+// KeyboardHelpSetup says "Set up once"
+// in the language the app shows.
+func KeyboardHelpSetup() string { return In(i18n.Locale()).KeyboardHelpSetup() }
+
+// KeyboardHelpSetup says "Set up once"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpSetup() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpSetup", nil)
+}
+
+// KeyboardHelpTurnOn says "Run MonitorBar on both computers, on the same network, and turn this on. The Mac also needs the Accessibility permiss…"
+// in the language the app shows.
+func KeyboardHelpTurnOn() string { return In(i18n.Locale()).KeyboardHelpTurnOn() }
+
+// KeyboardHelpTurnOn says "Run MonitorBar on both computers, on the same network, and turn this on. The Mac also needs the Accessibility permiss…"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpTurnOn() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpTurnOn", nil)
+}
+
+// KeyboardHelpConnect says "On Windows, enter the address this card shows on the Mac and click Connect."
+// in the language the app shows.
+func KeyboardHelpConnect() string { return In(i18n.Locale()).KeyboardHelpConnect() }
+
+// KeyboardHelpConnect says "On Windows, enter the address this card shows on the Mac and click Connect."
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpConnect() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpConnect", nil)
+}
+
+// KeyboardHelpPair says "Once both show the same 6 digits, click Same on each."
+// in the language the app shows.
+func KeyboardHelpPair() string { return In(i18n.Locale()).KeyboardHelpPair() }
+
+// KeyboardHelpPair says "Once both show the same 6 digits, click Same on each."
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpPair() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpPair", nil)
+}
+
+// KeyboardHelpInput says "On each computer, choose the other computer’s input. With Windows on DP and the Mac on USB-C, choose DP on the Mac …"
+// in the language the app shows.
+func KeyboardHelpInput() string { return In(i18n.Locale()).KeyboardHelpInput() }
+
+// KeyboardHelpInput says "On each computer, choose the other computer’s input. With Windows on DP and the Mac on USB-C, choose DP on the Mac …"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpInput() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpInput", nil)
+}
+
+// KeyboardHelpUse says "Every day"
+// in the language the app shows.
+func KeyboardHelpUse() string { return In(i18n.Locale()).KeyboardHelpUse() }
+
+// KeyboardHelpUse says "Every day"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpUse() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpUse", nil)
+}
+
+// KeyboardHelpGo says "To switch, click Switch Now or an input in Overview, or press an input’s shortcut. The picture, keyboard and mouse …"
+// in the language the app shows.
+func KeyboardHelpGo() string { return In(i18n.Locale()).KeyboardHelpGo() }
+
+// KeyboardHelpGo says "To switch, click Switch Now or an input in Overview, or press an input’s shortcut. The picture, keyboard and mouse …"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpGo() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpGo", nil)
+}
+
+// KeyboardHelpBack says "To come back, do the same in MonitorBar on the other computer, with the same keyboard and mouse."
+// in the language the app shows.
+func KeyboardHelpBack() string { return In(i18n.Locale()).KeyboardHelpBack() }
+
+// KeyboardHelpBack says "To come back, do the same in MonitorBar on the other computer, with the same keyboard and mouse."
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpBack() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpBack", nil)
+}
+
+// KeyboardHelpSwap says "With the swap on, ⌘ on a Mac keyboard is Ctrl on Windows, and Ctrl on a Windows keyboard is ⌘ on the Mac."
+// in the language the app shows.
+func KeyboardHelpSwap() string { return In(i18n.Locale()).KeyboardHelpSwap() }
+
+// KeyboardHelpSwap says "With the swap on, ⌘ on a Mac keyboard is Ctrl on Windows, and Ctrl on a Windows keyboard is ⌘ on the Mac."
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpSwap() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpSwap", nil)
+}
+
+// KeyboardHelpRescue says "If they don’t come back, press Ctrl+Alt+Shift+Esc."
+// in the language the app shows.
+func KeyboardHelpRescue() string { return In(i18n.Locale()).KeyboardHelpRescue() }
+
+// KeyboardHelpRescue says "If they don’t come back, press Ctrl+Alt+Shift+Esc."
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpRescue() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpRescue", nil)
+}
+
+// KeyboardHelpLimits says "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator wind…"
+// in the language the app shows.
+func KeyboardHelpLimits() string { return In(i18n.Locale()).KeyboardHelpLimits() }
+
+// KeyboardHelpLimits says "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator wind…"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpLimits() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpLimits", nil)
+}
+
+// KeyboardSwap says "Swap Ctrl and ⌘ on the other computer"
+// in the language the app shows.
+func KeyboardSwap() string { return In(i18n.Locale()).KeyboardSwap() }
+
+// KeyboardSwap says "Swap Ctrl and ⌘ on the other computer"
+// in the language of msgs.
+func (msgs Messages) KeyboardSwap() string {
+	return Catalog.Format(msgs.locale, "keyboardSwap", nil)
+}
+
+// KeyboardGo says "Switch Now"
+// in the language the app shows.
+func KeyboardGo() string { return In(i18n.Locale()).KeyboardGo() }
+
+// KeyboardGo says "Switch Now"
+// in the language of msgs.
+func (msgs Messages) KeyboardGo() string {
+	return Catalog.Format(msgs.locale, "keyboardGo", nil)
+}
+
+// KeyboardUnpair says "Unpair"
+// in the language the app shows.
+func KeyboardUnpair() string { return In(i18n.Locale()).KeyboardUnpair() }
+
+// KeyboardUnpair says "Unpair"
+// in the language of msgs.
+func (msgs Messages) KeyboardUnpair() string {
+	return Catalog.Format(msgs.locale, "keyboardUnpair", nil)
+}
+
+// KeyboardEscape says "Ctrl+Alt+Shift+Esc brings them back at any time. The display’s own buttons don’t move them."
+// in the language the app shows.
+func KeyboardEscape() string { return In(i18n.Locale()).KeyboardEscape() }
+
+// KeyboardEscape says "Ctrl+Alt+Shift+Esc brings them back at any time. The display’s own buttons don’t move them."
+// in the language of msgs.
+func (msgs Messages) KeyboardEscape() string {
+	return Catalog.Format(msgs.locale, "keyboardEscape", nil)
+}
+
+// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing"
+// in the language the app shows.
+func NoticeKeyboardStayed() string { return In(i18n.Locale()).NoticeKeyboardStayed() }
+
+// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing"
+// in the language of msgs.
+func (msgs Messages) NoticeKeyboardStayed() string {
+	return Catalog.Format(msgs.locale, "noticeKeyboardStayed", nil)
+}
+
+// NoticeKeyboardKey says "Can’t save the key for pairing"
+// in the language the app shows.
+func NoticeKeyboardKey() string { return In(i18n.Locale()).NoticeKeyboardKey() }
+
+// NoticeKeyboardKey says "Can’t save the key for pairing"
+// in the language of msgs.
+func (msgs Messages) NoticeKeyboardKey() string {
+	return Catalog.Format(msgs.locale, "noticeKeyboardKey", nil)
+}

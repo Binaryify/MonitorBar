@@ -46,6 +46,8 @@ type settings struct {
 	BrightnessKeys bool `json:"brightnessKeys"`
 	VolumeKeys     bool `json:"volumeKeys"`
 	VolumeStep     int  `json:"volumeStep,omitempty"`
+	// Lending the keyboard and mouse to the other computer on the display.
+	Keyboard keyboardSettings `json:"keyboard"`
 	// Showing the level under the menu bar icon as the keys change it.
 	HUD bool `json:"hud"`
 	// Turning the display off over DDC/CI, rather than the system's display
@@ -62,6 +64,7 @@ type displaySettings struct {
 	InputMirroring bool             `json:"inputMirroring,omitempty"`
 	MacInput       int              `json:"macInput,omitempty"`
 	WindowsInput   int              `json:"windowsInput,omitempty"`
+	PeerInput      int              `json:"peerInput,omitempty"` // the input the keyboard follows, 0 for none
 	SoftBrightness float64          `json:"softBrightness"`
 	Warmth         float64          `json:"warmth"`
 	Baseline       *pictureSnapshot `json:"baseline,omitempty"`

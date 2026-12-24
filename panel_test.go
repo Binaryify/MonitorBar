@@ -512,6 +512,8 @@ func TestSleepShortcut(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	tt.Scroll(panelWidth/2, 300, 0, 1000) // the card ends below the panel
+	tt.Frame()
 	if !tt.HasText("立即熄屏") || tt.Click("立即熄屏快捷键") != nil {
 		t.Fatalf("no shortcut to turn the display off in %q", tt.Texts())
 	}

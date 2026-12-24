@@ -200,6 +200,7 @@ func (p *panel) picture(c *ui.Context) {
 		p.followBuiltin(c)
 	}
 	p.inputMirroring(c)
+	p.keyboard(c)
 	p.autoSwitch(c)
 	if warmth := s.warmth; (sliderCard{key: "warmth", title: locales.Warmth(), caption: locales.WarmthNote(), icon: "thermometer",
 		value: &warmth, lo: 0, hi: 100, step: 5, format: func(v float64) string {

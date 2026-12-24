@@ -158,6 +158,9 @@ type store struct {
 	progress   int // percent downloaded
 
 	hasBuiltin bool // a MacBook's own display, to follow
+
+	keyboard       keyboardSharer // nil in tests, which leave the keyboard alone
+	keyboardDenied bool           // asked for, without the Accessibility permission
 }
 
 // output is a display and what reaches it.
@@ -687,6 +690,7 @@ func (s *store) selectInput(src mitv.Source) {
 							o.mirror.RequestMac()
 						}
 						s.input = src.ID
+						s.keyboardFollows(o, src.ID)
 						// A successful write is not proof of the physical source. Polling
 						// confirms HDMI1 before restoring; inactive-cable failure stays safe.
 					})
@@ -697,16 +701,25 @@ func (s *store) selectInput(src mitv.Source) {
 	}
 	s.input = src.ID
 	link := s.link
-	if link == nil {
-		if s.ddc != nil {
-			s.ddc.Set(display.VCPInput, src.ID)
-		}
+	d := s.ddc
+	if link == nil && !s.prefs.Keyboard.On {
+		d.Set(display.VCPInput, src.ID)
 		return
 	}
 	go func() {
-		if err := link.Select(src.ID); err != nil {
-			s.post(func() { s.notice = locales.NoticeInputFailed(src.Name) })
+		var success bool
+		if link != nil {
+			success = link.Select(src.ID) == nil
+		} else {
+			success = d.Write(display.VCPInput, src.ID)
 		}
+		s.post(func() {
+			if !success {
+				s.notice = locales.NoticeInputFailed(src.Name)
+				return
+			}
+			s.keyboardFollows(o, src.ID) // only where the picture went
+		})
 	}()
 }
 
