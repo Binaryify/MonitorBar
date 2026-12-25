@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.18.1
+
+- 修复：把 Mac 的键鼠切到 Windows 后，在游戏里移动鼠标无法转动视角。Windows 上开着「锁屏和管理员窗口也能用」时，更新后还要在「键鼠」页点一次「更新后台服务」
+
+**English**
+
+- Fixed: with the Mac's keyboard and mouse on Windows, moving the mouse didn't turn the view in games. If "Also on the lock screen and in administrators' windows" is on, also click "Update the service" on the Keyboard & Mouse tab after updating
+
 ## 1.18.0
 
 - macOS：更新后不用再重新授权辅助功能。应用改用固定的证书签名，「键鼠跟随输入源」和「接管键盘亮度键 / 音量键」的权限会一直保留。**升级到这个版本时还需要最后授权一次**：点面板底部的「去授权」，再在系统设置里打开 MonitorBar
