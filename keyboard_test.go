@@ -71,7 +71,7 @@ func TestKeyboardFollowsInput(t *testing.T) {
 	for _, connected := range []bool{true, false} {
 		k.status.Connected = connected
 		s.keyboardFollows(s.output, 29)
-		if later := s.notice == "另一台电脑还没连上，登录后键鼠会自动跟过去"; s.notice == "" || later == connected {
+		if later := s.notice == "另一台电脑还没连上。先用接在它上面的键盘登录，键鼠随后会自动跟过去"; s.notice == "" || later == connected {
 			t.Errorf("connected %v: notice %q", connected, s.notice)
 		}
 	}

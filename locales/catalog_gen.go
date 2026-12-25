@@ -2035,11 +2035,11 @@ func (msgs Messages) NoticeKeyboardStayed() string {
 	return Catalog.Format(msgs.locale, "noticeKeyboardStayed", nil)
 }
 
-// NoticeKeyboardLater says "The other computer isn’t connected yet. The keyboard and mouse go there once you sign in"
+// NoticeKeyboardLater says "The other computer isn’t connected yet. Sign in with a keyboard plugged into it, and yours follow by themselves"
 // in the language the app shows.
 func NoticeKeyboardLater() string { return In(i18n.Locale()).NoticeKeyboardLater() }
 
-// NoticeKeyboardLater says "The other computer isn’t connected yet. The keyboard and mouse go there once you sign in"
+// NoticeKeyboardLater says "The other computer isn’t connected yet. Sign in with a keyboard plugged into it, and yours follow by themselves"
 // in the language of msgs.
 func (msgs Messages) NoticeKeyboardLater() string {
 	return Catalog.Format(msgs.locale, "noticeKeyboardLater", nil)

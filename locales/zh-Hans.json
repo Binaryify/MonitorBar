@@ -212,6 +212,6 @@
   "keyboardUnpair": "取消配对",
   "keyboardEscape": "随时按 Ctrl+Alt+Shift+Esc 收回键鼠。用显示器实体按钮切换时，键鼠不会跟随",
   "noticeKeyboardStayed": "键鼠没有跟过去：另一台电脑未连接，或缺少辅助功能权限",
-  "noticeKeyboardLater": "另一台电脑还没连上，登录后键鼠会自动跟过去",
+  "noticeKeyboardLater": "另一台电脑还没连上。先用接在它上面的键盘登录，键鼠随后会自动跟过去",
   "noticeKeyboardKey": "无法保存配对用的密钥"
 }
