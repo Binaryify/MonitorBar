@@ -10,6 +10,7 @@ const SettingsURL = ""
 
 func Trusted() bool       { return false }
 func RequestAccess()      {}
+func ForgetAccess() error { return ErrNotTrusted }
 func Running() bool       { return false }
 func Start(Handler) error { return ErrNotTrusted }
 func Stop()               {}

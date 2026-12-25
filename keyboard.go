@@ -144,12 +144,6 @@ func (p *panel) keyboard(c *ui.Context) {
 			note(locales.KeyboardNote())
 			return
 		}
-		if s.keyboardDenied {
-			ui.Text(c, locales.MediaKeysDenied()).FontSize(10).TextColor(c.Theme().Accent)
-			if chipText(c.Key("keyboard-access"), locales.MediaKeysSettings(), false) {
-				openAccessibility()
-			}
-		}
 		st := s.keyboard.Status()
 		if runtime.GOOS == "windows" && !st.Connected && st.Code == "" {
 			p.keyboardAddress(c)

@@ -348,16 +348,7 @@ func (p *panel) mediaKeys(c *ui.Context) {
 	}
 	keySwitch("brightness-keys", locales.BrightnessKeys(), &s.prefs.BrightnessKeys)
 	keySwitch("volume-keys", locales.VolumeKeys(), &s.prefs.VolumeKeys)
-	if !s.mediaKeysDenied {
-		ui.Text(c, locales.MediaKeysNote()).
-			FontSize(10).TextColor(c.Theme().TextMuted)
-		return
-	}
-	ui.Text(c, locales.MediaKeysDenied()).
-		FontSize(10).TextColor(c.Theme().Accent)
-	if chipText(c.Key("media-keys-settings"), locales.MediaKeysSettings(), false) {
-		openAccessibility()
-	}
+	ui.Text(c, locales.MediaKeysNote()).FontSize(10).TextColor(c.Theme().TextMuted)
 }
 
 // followBuiltin is the card that has the backlight follow a MacBook's own

@@ -307,24 +307,14 @@ func (msgs Messages) UpdateAvailable(version string) string {
 	return Catalog.Format(msgs.locale, "updateAvailable", map[string]any{"version": version})
 }
 
-// UpdateProgress says "Updating {percent}%"
+// UpdateShow says "See What’s New"
 // in the language the app shows.
-func UpdateProgress(percent int) string { return In(i18n.Locale()).UpdateProgress(percent) }
+func UpdateShow() string { return In(i18n.Locale()).UpdateShow() }
 
-// UpdateProgress says "Updating {percent}%"
+// UpdateShow says "See What’s New"
 // in the language of msgs.
-func (msgs Messages) UpdateProgress(percent int) string {
-	return Catalog.Format(msgs.locale, "updateProgress", map[string]any{"percent": percent})
-}
-
-// UpdateInstall says "Update and Restart"
-// in the language the app shows.
-func UpdateInstall() string { return In(i18n.Locale()).UpdateInstall() }
-
-// UpdateInstall says "Update and Restart"
-// in the language of msgs.
-func (msgs Messages) UpdateInstall() string {
-	return Catalog.Format(msgs.locale, "updateInstall", nil)
+func (msgs Messages) UpdateShow() string {
+	return Catalog.Format(msgs.locale, "updateShow", nil)
 }
 
 // FooterLanAndDdc says "Connected · LAN + DDC/CI"
@@ -969,24 +959,34 @@ func (msgs Messages) MediaKeysNote() string {
 	return Catalog.Format(msgs.locale, "mediaKeysNote", nil)
 }
 
-// MediaKeysDenied says "No Accessibility permission. Turn MonitorBar on in the list; if it's on and still doesn't work after an update, remov…"
+// AccessNeeded says "Accessibility permission needed"
 // in the language the app shows.
-func MediaKeysDenied() string { return In(i18n.Locale()).MediaKeysDenied() }
+func AccessNeeded() string { return In(i18n.Locale()).AccessNeeded() }
 
-// MediaKeysDenied says "No Accessibility permission. Turn MonitorBar on in the list; if it's on and still doesn't work after an update, remov…"
+// AccessNeeded says "Accessibility permission needed"
 // in the language of msgs.
-func (msgs Messages) MediaKeysDenied() string {
-	return Catalog.Format(msgs.locale, "mediaKeysDenied", nil)
+func (msgs Messages) AccessNeeded() string {
+	return Catalog.Format(msgs.locale, "accessNeeded", nil)
 }
 
-// MediaKeysSettings says "Open Accessibility Settings"
+// AccessNote says "Taking keys and sharing the keyboard don’t work without it. Allow it, then turn MonitorBar on in System Settings."
 // in the language the app shows.
-func MediaKeysSettings() string { return In(i18n.Locale()).MediaKeysSettings() }
+func AccessNote() string { return In(i18n.Locale()).AccessNote() }
 
-// MediaKeysSettings says "Open Accessibility Settings"
+// AccessNote says "Taking keys and sharing the keyboard don’t work without it. Allow it, then turn MonitorBar on in System Settings."
 // in the language of msgs.
-func (msgs Messages) MediaKeysSettings() string {
-	return Catalog.Format(msgs.locale, "mediaKeysSettings", nil)
+func (msgs Messages) AccessNote() string {
+	return Catalog.Format(msgs.locale, "accessNote", nil)
+}
+
+// AccessGrant says "Allow"
+// in the language the app shows.
+func AccessGrant() string { return In(i18n.Locale()).AccessGrant() }
+
+// AccessGrant says "Allow"
+// in the language of msgs.
+func (msgs Messages) AccessGrant() string {
+	return Catalog.Format(msgs.locale, "accessGrant", nil)
 }
 
 // Follow says "Follow the Built-in Display"
@@ -1397,36 +1397,6 @@ func NoticePowerFailed() string { return In(i18n.Locale()).NoticePowerFailed() }
 // in the language of msgs.
 func (msgs Messages) NoticePowerFailed() string {
 	return Catalog.Format(msgs.locale, "noticePowerFailed", nil)
-}
-
-// NoticeUpdateCheckFailed says "Couldn't check for updates: no network, or GitHub can't be reached"
-// in the language the app shows.
-func NoticeUpdateCheckFailed() string { return In(i18n.Locale()).NoticeUpdateCheckFailed() }
-
-// NoticeUpdateCheckFailed says "Couldn't check for updates: no network, or GitHub can't be reached"
-// in the language of msgs.
-func (msgs Messages) NoticeUpdateCheckFailed() string {
-	return Catalog.Format(msgs.locale, "noticeUpdateCheckFailed", nil)
-}
-
-// NoticeUpToDate says "MonitorBar {version} is the latest version"
-// in the language the app shows.
-func NoticeUpToDate(version string) string { return In(i18n.Locale()).NoticeUpToDate(version) }
-
-// NoticeUpToDate says "MonitorBar {version} is the latest version"
-// in the language of msgs.
-func (msgs Messages) NoticeUpToDate(version string) string {
-	return Catalog.Format(msgs.locale, "noticeUpToDate", map[string]any{"version": version})
-}
-
-// NoticeUpdateFailed says "The update failed. Try again later, or download it from GitHub"
-// in the language the app shows.
-func NoticeUpdateFailed() string { return In(i18n.Locale()).NoticeUpdateFailed() }
-
-// NoticeUpdateFailed says "The update failed. Try again later, or download it from GitHub"
-// in the language of msgs.
-func (msgs Messages) NoticeUpdateFailed() string {
-	return Catalog.Format(msgs.locale, "noticeUpdateFailed", nil)
 }
 
 // NoticeModeApplying says "Switching display mode…"

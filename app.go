@@ -108,6 +108,7 @@ func (a *app) ready(show bool) {
 	a.s.syncMediaKeys()
 	a.s.keyboard = kvm.New(func() { a.s.post(func() {}) }, func(p kvm.Peer) { a.s.post(func() { a.s.keyboardPaired(p) }) })
 	a.s.startKeyboard()
+	a.s.checkKeyboardAccess()
 	a.s.detect()
 	a.s.autoCheck()
 	go func() { // the permission to take keys, and the inputs that mirroring follows
@@ -136,15 +137,10 @@ func (a *app) ready(show bool) {
 			})
 		}
 	}()
-	go func() { // a newer version: soon after launch, then every few hours
-		time.Sleep(10 * time.Second)
-		for {
-			mygo.RunOnMain(func() { a.s.checkUpdate(false) })
-			time.Sleep(6 * time.Hour)
-		}
-	}()
-	// Open the panel on the first launch (or with --show) so new users find the icon.
-	if show || !a.s.prefs.LaunchedBefore {
+	a.s.watchUpdates()
+	// Open the panel on the first launch (or with --show) so new users find
+	// the icon, and to ask for a permission lost to an update.
+	if show || !a.s.prefs.LaunchedBefore || a.s.accessDenied() {
 		a.s.prefs.LaunchedBefore, a.s.dirty = true, true
 		time.AfterFunc(300*time.Millisecond, func() { mygo.RunOnMain(a.open) })
 	}

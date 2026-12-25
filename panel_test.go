@@ -11,7 +11,6 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
@@ -224,15 +223,44 @@ func TestAutoSwitch(t *testing.T) {
 // A newer version shows a bar offering it; none shows nothing.
 func TestUpdateBar(t *testing.T) {
 	p, _ := testPanel(t)
+	opened := 0
+	checkForUpdates = func() { opened++ }
 	tt := newTester(p)
-	if tt.HasText("更新并重启") {
+	if tt.HasText("查看更新") {
 		t.Fatal("an update bar without an update")
 	}
-	p.s.update = &mygo.Update{Version: "9.9.9"}
+	p.s.newVersion = "9.9.9"
 	tt.Frame()
 	tt.Frame()
-	if !tt.HasText("新版本 9.9.9") || !tt.HasText("更新并重启") {
+	if !tt.HasText("新版本 9.9.9") {
 		t.Errorf("no update bar in %q", tt.Texts())
+	}
+	if err := tt.Click("查看更新"); err != nil {
+		t.Fatal(err)
+	}
+	if opened != 1 {
+		t.Errorf("opened the update window %d times", opened)
+	}
+}
+
+// The permission is asked for on every tab, for either of its uses.
+func TestAccessBar(t *testing.T) {
+	for _, tb := range tabs {
+		p, _ := testPanel(t)
+		p.s.prefs.Tab = tb.id
+		tt := newTester(p)
+		if tt.HasText("去授权") {
+			t.Errorf("%s: asks for a permission nothing needs", tb.id)
+		}
+		for _, denied := range []*bool{&p.s.mediaKeysDenied, &p.s.keyboardDenied} {
+			*denied = true
+			tt.Frame()
+			tt.Frame()
+			if !tt.HasText("去授权") {
+				t.Errorf("%s: doesn't ask for the permission", tb.id)
+			}
+			*denied = false
+		}
 	}
 }
 
@@ -328,6 +356,9 @@ func TestSnapshots(t *testing.T) {
 		for _, tb := range tabs {
 			p, _ := testPanel(t)
 			p.s.prefs.Tab, p.s.prefs.Theme = tb.id, theme
+			if tb.id == "activity" { // the bars below the tabs
+				p.s.mediaKeysDenied, p.s.newVersion = true, "9.9.9"
+			}
 
 			tt := newTester(p)
 			tt.SetScale(2)

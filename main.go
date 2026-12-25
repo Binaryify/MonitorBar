@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater/native"
 )
 
 func main() {
@@ -39,6 +40,8 @@ func main() {
 	}
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 	mygo.App.OnWindowAllClosed(func() {}) // the panel is the only window: keep running as it closes
+	// It looks for newer versions, and shows their notes before installing one.
+	mygo.Use(native.Plugin)
 	a := &app{}
 	show := slices.Contains(os.Args[1:], "--show")
 	mygo.App.WhenReady(func() { a.ready(show) })

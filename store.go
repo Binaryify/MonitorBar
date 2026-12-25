@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 
 	"github.com/binaryify/MonitorBar/internal/display"
 	"github.com/binaryify/MonitorBar/internal/keystate"
@@ -153,9 +153,7 @@ type store struct {
 
 	// Updates, for builds that can update themselves.
 	canUpdate  bool
-	update     *mygo.Update // a newer version, nil when up to date
-	installing bool
-	progress   int // percent downloaded
+	newVersion string // "" when up to date, or skipped
 
 	hasBuiltin bool // a MacBook's own display, to follow
 
@@ -1160,61 +1158,16 @@ func easeToward(current, target float64) float64 {
 
 // MARK: Updates
 
-// checkUpdate asks the releases for a newer version, in the background;
-// manual checks also tell when there is none.
-func (s *store) checkUpdate(manual bool) {
-	if !s.canUpdate || s.installing {
-		return
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		up, err := mygo.Updater.Check(ctx)
-		s.post(func() {
-			if err == nil {
-				s.update = up
-			}
-			switch {
-			case !manual:
-			case err != nil:
-				s.notice = locales.NoticeUpdateCheckFailed()
-			case up == nil:
-				s.notice = locales.NoticeUpToDate(mygo.App.Version())
-			}
-		})
-	}()
-}
+// checkForUpdates opens the update window, which tests don't have.
+var checkForUpdates = updater.CheckForUpdates
 
-// installUpdate downloads the update, checks its signature, replaces the
-// app and starts the new version.
-func (s *store) installUpdate() {
-	up := s.update
-	if up == nil || s.installing {
-		return
-	}
-	s.installing, s.progress, s.notice = true, 0, ""
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		shown := -1
-		err := up.Install(ctx, func(done, total int64) {
-			if total <= 0 {
-				return
-			}
-			if p := int(done * 100 / total); p != shown {
-				shown = p
-				s.post(func() { s.progress = p })
-			}
-		})
-		s.post(func() {
-			if err != nil {
-				s.installing, s.notice = false, locales.NoticeUpdateFailed()
-				return
-			}
-			s.save()
-			mygo.App.Relaunch()
-		})
-	}()
+// watchUpdates shows in the panel the newer version the update window
+// offered, for the user who chose to be reminded later.
+func (s *store) watchUpdates() {
+	updater.OnChange(func() {
+		s.newVersion = updater.AvailableVersion()
+		s.redraw()
+	})
 }
 
 // MARK: Display modes

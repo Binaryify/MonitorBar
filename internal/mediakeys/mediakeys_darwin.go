@@ -3,6 +3,8 @@
 package mediakeys
 
 import (
+	"errors"
+	"os/exec"
 	"sync"
 	"unsafe"
 
@@ -113,6 +115,17 @@ func Trusted() bool {
 func RequestAccess() {
 	load()
 	axIsProcessTrustedWithOptions(promptOptions)
+}
+
+// ForgetAccess removes this app from the Accessibility list, whatever
+// version of it the entry was for, so that RequestAccess asks again.
+func ForgetAccess() error {
+	load()
+	id := objc.ID(objc.GetClass("NSBundle")).Send(objc.RegisterName("mainBundle")).Send(objc.RegisterName("bundleIdentifier"))
+	if id == 0 { // without one, tccutil would clear every app's
+		return errors.New("not running from an app bundle")
+	}
+	return exec.Command("/usr/bin/tccutil", "reset", "Accessibility", objc.Send[string](id, objc.RegisterName("UTF8String"))).Run()
 }
 
 // Running says whether the keys are being taken.

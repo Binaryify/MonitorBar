@@ -44,15 +44,7 @@
       }
     }
   },
-  "updateProgress": "Updating {percent}%",
-  "@updateProgress": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "updateInstall": "Update and Restart",
+  "updateShow": "See What’s New",
   "footerLanAndDdc": "Connected · LAN + DDC/CI",
   "footerLan": "Connected over LAN · HyperOS remote",
   "footerDdc": "Connected over DDC/CI",
@@ -165,8 +157,9 @@
   "brightnessKeys": "Use the keyboard's brightness keys",
   "volumeKeys": "Use the keyboard's volume keys",
   "mediaKeysNote": "Advanced: F1/F2 without fn set the external brightness, and F10/F11/F12 mute it and set its volume while the sound plays on it. Needs the Accessibility permission.",
-  "mediaKeysDenied": "No Accessibility permission. Turn MonitorBar on in the list; if it's on and still doesn't work after an update, remove it with − and add it again.",
-  "mediaKeysSettings": "Open Accessibility Settings",
+  "accessNeeded": "Accessibility permission needed",
+  "accessNote": "Taking keys and sharing the keyboard don’t work without it. Allow it, then turn MonitorBar on in System Settings.",
+  "accessGrant": "Allow",
   "follow": "Follow the Built-in Display",
   "followSwitch": "Follow the built-in display",
   "followNote": "With automatic brightness on the built-in display, the external backlight follows it",
@@ -319,16 +312,6 @@
   "noticeVolumeFailed": "Couldn't set the volume: the display didn't respond",
   "noticeNoPowerOff": "This display has neither DDC/CI nor a LAN remote, so it can't be powered off: choose Sleep instead",
   "noticePowerFailed": "The display didn't respond: it may need its own power button",
-  "noticeUpdateCheckFailed": "Couldn't check for updates: no network, or GitHub can't be reached",
-  "noticeUpToDate": "MonitorBar {version} is the latest version",
-  "@noticeUpToDate": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "noticeUpdateFailed": "The update failed. Try again later, or download it from GitHub",
   "noticeModeApplying": "Switching display mode…",
   "noticeModeRejected": "Couldn't switch: the display refused the mode",
   "noticeModeSwitched": "Switched to {mode} · {rate} Hz",

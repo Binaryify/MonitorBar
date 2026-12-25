@@ -73,6 +73,7 @@ func (p *panel) view(c *ui.Context) {
 			p.displays(c)
 			p.tabs(c)
 			p.content(c)
+			p.accessBar(c)
 			p.updateBar(c)
 			p.footer(c)
 		})
@@ -136,7 +137,7 @@ func (p *panel) header(c *ui.Context) {
 				s.toggleLaunchAtLogin()
 			}
 			if s.canUpdate && m.Item(locales.MenuCheckUpdates()).Chosen() {
-				s.checkUpdate(true)
+				checkForUpdates()
 			}
 			m.Submenu(locales.MenuTheme(), func(m *ui.Menu) {
 				for _, choice := range []struct{ id, label string }{
@@ -322,24 +323,41 @@ func (p *panel) content(c *ui.Context) {
 
 // updateBar offers a newer version, when there is one.
 func (p *panel) updateBar(c *ui.Context) {
-	s := p.s
-	if s.update == nil {
+	if p.s.newVersion == "" {
 		return
 	}
+	if bar(c.Key("update"), "sparkles", locales.UpdateAvailable(p.s.newVersion), "", locales.UpdateShow()) {
+		checkForUpdates()
+	}
+}
+
+// accessBar tells on every tab that macOS doesn't let MonitorBar take the
+// keys the user asked for, and asks for the permission.
+func (p *panel) accessBar(c *ui.Context) {
+	if !p.s.accessDenied() {
+		return
+	}
+	if bar(c.Key("access"), "keyboard", locales.AccessNeeded(), locales.AccessNote(), locales.AccessGrant()) {
+		p.s.requestAccess()
+	}
+}
+
+// bar is a notice below the tabs, with a button that acts on it.
+func bar(c *ui.Context, iconName, title, note, action string) (clicked bool) {
 	ui.Row(c).Gap(8).Padding(10, 12).Margin(12, 0, 0, 0).Radius(10).Background(accent.Alpha(0.12)).
 		Border(0.7, accent.Alpha(0.35)).AlignItems(ui.Center).Children(func() {
-		icon(c, "sparkles").FontSize(13).TextColor(c.Theme().Accent)
-		ui.Text(c, locales.UpdateAvailable(s.update.Version)).FontSize(11).FontWeight(600).Grow(1)
-		if s.installing {
-			ui.Text(c, locales.UpdateProgress(s.progress)).FontSize(11).TextColor(c.Theme().TextMuted)
-			return
-		}
+		icon(c, iconName).FontSize(13).TextColor(c.Theme().Accent)
+		ui.Column(c).Gap(3).Grow(1).Basis(0).Children(func() {
+			ui.Text(c, title).FontSize(11).FontWeight(600)
+			if note != "" {
+				ui.Text(c, note).FontSize(10).TextColor(c.Theme().TextMuted)
+			}
+		})
 		b := chip(c, true).Padding(4, 12)
-		b.Children(func() { ui.Text(c, locales.UpdateInstall()).FontSize(11).FontWeight(500) })
-		if b.Clicked() {
-			s.installUpdate()
-		}
+		b.Children(func() { ui.Text(c, action).FontSize(11).FontWeight(500).SingleLine() })
+		clicked = b.Clicked()
 	})
+	return clicked
 }
 
 // footer tells which channels reach the monitor. With none, it says

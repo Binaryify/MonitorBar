@@ -79,8 +79,24 @@ func (s *store) setMediaKeys(pref *bool, on bool) {
 	s.syncMediaKeys()
 }
 
-// openAccessibility opens the Accessibility list in System Settings.
-func openAccessibility() { _ = mygo.Shell.OpenExternal(mediakeys.SettingsURL) }
+// accessDenied says whether the user asked for something that needs the
+// Accessibility permission, which macOS hasn't given.
+func (s *store) accessDenied() bool { return s.mediaKeysDenied || s.keyboardDenied }
+
+// requestAccess has macOS ask for the Accessibility permission anew. A
+// version signed otherwise leaves an entry that looks on, but isn't for this
+// one, and keeps macOS from asking: it goes first.
+func (s *store) requestAccess() {
+	go func() {
+		err := mediakeys.ForgetAccess()
+		s.post(func() {
+			mediakeys.RequestAccess()
+			if err != nil { // macOS may not ask: show the list
+				_ = mygo.Shell.OpenExternal(mediakeys.SettingsURL)
+			}
+		})
+	}()
+}
 
 // volumeKeyTarget is the display whose volume the keys, the shortcuts and
 // the HUD go by: the one shown, or in sync one that has a volume when the
