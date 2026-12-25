@@ -2,29 +2,23 @@
 
 ## 1.18.0
 
+- macOS：更新后不用再重新授权辅助功能。应用改用固定的证书签名，「键鼠跟随输入源」和「接管键盘亮度键 / 音量键」的权限会一直保留。**升级到这个版本时还需要最后授权一次**：点面板底部的「去授权」，再在系统设置里打开 MonitorBar
 - Windows：新增「锁屏和管理员窗口也能用」（默认关闭，在「键鼠」页）。打开后，Mac 的键鼠可以直接在 Windows 的开机登录和锁屏界面输密码、点 UAC 弹窗、操作以管理员身份运行的程序（例如很多游戏）；从这些程序切回 Mac 时，键鼠也会跟着走。它会安装一个开机启动的后台服务，安装和移除时 Windows 会要求管理员确认。服务只连接已配对的那台 Mac，不记录按键
 - 「键鼠跟随输入源」从「画面」页移到单独的「键鼠」页，状态、设置和使用说明分开显示
-
-**English**
-
-- Windows: new option "Also on the lock screen and in administrators' windows" (off by default, on the Keyboard & Mouse tab). The Mac's keyboard and mouse can then type the password at the sign-in and lock screens, answer UAC prompts, and use programs running as administrator, as many games do; switching from those back to the Mac takes them along too. It installs a background service that starts with Windows, for which Windows asks for an administrator's consent, as it does to remove it. The service connects to the paired Mac only and records no keys
-- "Keyboard and mouse follow the input" moved from the Picture tab to one of its own, with its status, settings and help apart
-
-## 1.17.1
-
-- macOS：更新后不用再重新授权辅助功能。应用改用固定的证书签名，「键鼠跟随输入源」和「接管键盘亮度键 / 音量键」的权限会一直保留。**升级到这个版本时还需要最后授权一次**：点面板底部的「去授权」，再在系统设置里打开 MonitorBar
+- 键鼠跟随输入源：切到另一台电脑后，它重启或锁屏，登录（需要开机自启）或解锁后键鼠会自动跟过去，不用切回来再切过去；期间在 Mac 上点过鼠标，就当作你还在用 Mac，不会过去。两台都要升级到这个版本。没打开上面的选项时，锁屏上输入密码仍要用那台电脑自己的键盘
 - macOS：缺少辅助功能权限时，面板每一页的底部都会提示，点「去授权」就会重新请求，不用再到系统设置里手动移除和添加
 - 新增更新窗口：发现新版本时先显示更新说明，可以安装、跳过这个版本或稍后提醒，也可以让以后的更新自动安装
-- 键鼠跟随输入源：切到另一台电脑后，它重启或锁屏，登录（需要开机自启）或解锁后键鼠会自动跟过去，不用切回来再切过去；期间在 Mac 上点过鼠标，就当作你还在用 Mac，不会过去。两台都要升级到这个版本。锁屏上输入密码仍要用那台电脑自己的键盘
-- 修复：Windows 上最前面是管理员权限的程序（例如很多游戏）时，切到 Mac 后键鼠仍留在 Windows 且没有提示。现在会先让它退到后面再切，做不到时会说明原因
+- 修复：Windows 上最前面是管理员权限的程序（例如很多游戏）时，切到 Mac 后键鼠仍留在 Windows 且没有提示。现在即使没打开上面的选项，也会先让它退到后面再切，做不到时会说明原因
 
 **English**
 
 - macOS: updates no longer lose the Accessibility permission, as the app is now signed with a certificate of its own. **Updating to this version asks for it one last time**: click Allow at the bottom of the panel, then turn MonitorBar on in System Settings
+- Windows: new option "Also on the lock screen and in administrators' windows" (off by default, on the Keyboard & Mouse tab). The Mac's keyboard and mouse can then type the password at the sign-in and lock screens, answer UAC prompts, and use programs running as administrator, as many games do; switching from those back to the Mac takes them along too. It installs a background service that starts with Windows, for which Windows asks for an administrator's consent, as it does to remove it. The service connects to the paired Mac only and records no keys
+- "Keyboard and mouse follow the input" moved from the Picture tab to one of its own, with its status, settings and help apart
+- Keyboard and mouse follow the input: when the other computer restarts or gets locked, they go back to it by themselves once you sign in (with MonitorBar opening at login) or unlock it, unless you clicked something on the Mac meanwhile. Both computers need this version. Without the option above, typing the password still takes that computer's own keyboard
 - macOS: without the Accessibility permission, every tab of the panel says so and offers to ask for it again, with nothing to remove and add by hand
 - New update window: shows the release notes of a new version, which you can install, skip or be reminded of later, or have future ones installed automatically
-- Keyboard and mouse follow the input: when the other computer restarts or gets locked, they go back to it by themselves once you sign in (with MonitorBar opening at login) or unlock it, unless you clicked something on the Mac meanwhile. Both computers need this version. Typing the password still takes that computer's own keyboard
-- Fixed: with a program running as administrator in front on Windows, as many games do, switching to the Mac left the keyboard and mouse on Windows without a word. MonitorBar now moves in front of it first, or says why it could not
+- Fixed: with a program running as administrator in front on Windows, as many games do, switching to the Mac left the keyboard and mouse on Windows without a word. Even without the option above, MonitorBar now moves in front of it first, or says why it could not
 
 ## 1.17.0
 
