@@ -1663,6 +1663,16 @@ func (msgs Messages) KeyboardNote() string {
 	return Catalog.Format(msgs.locale, "keyboardNote", nil)
 }
 
+// KeyboardAbsent says "{name} isn’t connected. It connects by itself once you sign in there, with MonitorBar opening at login"
+// in the language the app shows.
+func KeyboardAbsent(name string) string { return In(i18n.Locale()).KeyboardAbsent(name) }
+
+// KeyboardAbsent says "{name} isn’t connected. It connects by itself once you sign in there, with MonitorBar opening at login"
+// in the language of msgs.
+func (msgs Messages) KeyboardAbsent(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardAbsent", map[string]any{"name": name})
+}
+
 // KeyboardWaiting says "Waiting for the PC. In MonitorBar on Windows, enter this Mac’s address: {address}"
 // in the language the app shows.
 func KeyboardWaiting(address string) string { return In(i18n.Locale()).KeyboardWaiting(address) }
@@ -2023,6 +2033,16 @@ func NoticeKeyboardStayed() string { return In(i18n.Locale()).NoticeKeyboardStay
 // in the language of msgs.
 func (msgs Messages) NoticeKeyboardStayed() string {
 	return Catalog.Format(msgs.locale, "noticeKeyboardStayed", nil)
+}
+
+// NoticeKeyboardLater says "The other computer isn’t connected yet. The keyboard and mouse go there once you sign in"
+// in the language the app shows.
+func NoticeKeyboardLater() string { return In(i18n.Locale()).NoticeKeyboardLater() }
+
+// NoticeKeyboardLater says "The other computer isn’t connected yet. The keyboard and mouse go there once you sign in"
+// in the language of msgs.
+func (msgs Messages) NoticeKeyboardLater() string {
+	return Catalog.Format(msgs.locale, "noticeKeyboardLater", nil)
 }
 
 // NoticeKeyboardKey says "Can’t save the key for pairing"

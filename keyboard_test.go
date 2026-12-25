@@ -68,9 +68,12 @@ func TestKeyboardFollowsInput(t *testing.T) {
 		t.Errorf("did %q, notice %q", did, s.notice)
 	}
 	k.stuck = true
-	s.keyboardFollows(s.output, 29)
-	if s.notice == "" {
-		t.Error("no word of the keyboard that stayed")
+	for _, connected := range []bool{true, false} {
+		k.status.Connected = connected
+		s.keyboardFollows(s.output, 29)
+		if later := s.notice == "另一台电脑还没连上，登录后键鼠会自动跟过去"; s.notice == "" || later == connected {
+			t.Errorf("connected %v: notice %q", connected, s.notice)
+		}
 	}
 	k.take()
 	s.prefs.Keyboard.On = false
@@ -87,6 +90,7 @@ func TestGoToPeer(t *testing.T) {
 	s := p.s
 	s.link = mitv.New("127.0.0.1") // nothing answers there
 	s.prefs.display(s.monitor.Key).PeerInput = 29
+	k.status.Connected = false // as before anyone signed in there
 	if err := newTester(p).Click("立即切过去"); err != nil {
 		t.Fatal(err)
 	}

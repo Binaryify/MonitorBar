@@ -175,6 +175,7 @@
   "mirrorRestoreLayout": "恢复扩展布局",
   "keyboard": "键鼠跟随输入源",
   "keyboardNote": "一台 Mac 和一台 Windows 共用这台显示器和一套键鼠：在 MonitorBar 里切换输入源，键鼠跟着过去。两台电脑都要打开此开关，并在同一网络内。",
+  "keyboardAbsent": "{name} 还没连上。在那台电脑上登录、MonitorBar 启动后会自动连接",
   "keyboardWaiting": "等待 Windows 连接。在 Windows 的 MonitorBar 里填写这台 Mac 的地址：{address}",
   "keyboardPortTaken": "无法等待连接：端口 {port, number, ::group-off} 被占用",
   "keyboardAddress": "Mac 的地址",
@@ -211,5 +212,6 @@
   "keyboardUnpair": "取消配对",
   "keyboardEscape": "随时按 Ctrl+Alt+Shift+Esc 收回键鼠。用显示器实体按钮切换时，键鼠不会跟随",
   "noticeKeyboardStayed": "键鼠没有跟过去：另一台电脑未连接，或缺少辅助功能权限",
+  "noticeKeyboardLater": "另一台电脑还没连上，登录后键鼠会自动跟过去",
   "noticeKeyboardKey": "无法保存配对用的密钥"
 }

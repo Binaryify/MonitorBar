@@ -99,18 +99,34 @@ func (s *store) keyboardFollows(o *output, input int) {
 	if input != peer {
 		s.keyboard.ToHere()
 	} else if !s.keyboard.ToPeer() {
-		s.notice = locales.NoticeKeyboardStayed()
+		s.keyboardStayed()
 	}
+}
+
+// keyboardStayed says why the keyboard didn't follow.
+func (s *store) keyboardStayed() {
+	s.notice = locales.NoticeKeyboardStayed()
+	if !s.keyboard.Status().Connected { // it goes once someone signs in there
+		s.notice = locales.NoticeKeyboardLater()
+	}
+}
+
+// peerInput is the input the other computer is on, 0 when it isn't known.
+func (s *store) peerInput() int {
+	peer := s.prefs.display(s.monitor.Key).PeerInput
+	if slices.ContainsFunc(s.sources(), func(src mitv.Source) bool { return src.ID == peer }) {
+		return peer
+	}
+	return 0
 }
 
 // goToPeer switches to the other computer: the display's picture, with the
 // keyboard and mouse after it, or only those when its input isn't known.
 func (s *store) goToPeer() {
-	peer := s.prefs.display(s.monitor.Key).PeerInput
-	if slices.ContainsFunc(s.sources(), func(src mitv.Source) bool { return src.ID == peer }) {
+	if peer := s.peerInput(); peer != 0 {
 		s.switchInput(peer)
 	} else if !s.keyboard.ToPeer() {
-		s.notice = locales.NoticeKeyboardStayed()
+		s.keyboardStayed()
 	}
 }
 
@@ -180,9 +196,10 @@ func (p *panel) keyboard(c *ui.Context) {
 			}
 		})
 		ui.Row(c).Gap(6).Children(func() {
-			e := chip(c.Key("keyboard-go"), false).Height(30).Grow(1).Basis(0).Disabled(!st.Connected)
+			can := st.Connected || s.peerInput() != 0 // the picture goes to one that is off or locked too
+			e := chip(c.Key("keyboard-go"), false).Height(30).Grow(1).Basis(0).Disabled(!can)
 			e.Children(func() { ui.Text(c, locales.KeyboardGo()).FontSize(11).FontWeight(500).SingleLine() })
-			if e.Clicked() && st.Connected {
+			if e.Clicked() && can {
 				s.goToPeer()
 			}
 			e = chip(c.Key("keyboard-unpair"), false).Height(30).Grow(1).Basis(0)
@@ -291,6 +308,9 @@ func keyboardStatus(st kvm.Status, k *keyboardSettings) string {
 	case runtime.GOOS == "darwin":
 		if st.Err != nil {
 			return locales.KeyboardPortTaken(kvm.Port)
+		}
+		if k.Peer.ID != "" {
+			return locales.KeyboardAbsent(k.Peer.Name)
 		}
 		return locales.KeyboardWaiting(strings.Join(kvm.LocalAddresses(), " / "))
 	case k.Address == "":

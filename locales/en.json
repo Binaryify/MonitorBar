@@ -376,6 +376,14 @@
   "mirrorRestoreLayout": "Restore extended layout",
   "keyboard": "Keyboard and Mouse Follow the Input",
   "keyboardNote": "One keyboard and mouse for a Mac and a Windows PC on this display: switch the input in MonitorBar and they go along. Turn this on in MonitorBar on both computers, on the same network.",
+  "keyboardAbsent": "{name} isn’t connected. It connects by itself once you sign in there, with MonitorBar opening at login",
+  "@keyboardAbsent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "keyboardWaiting": "Waiting for the PC. In MonitorBar on Windows, enter this Mac’s address: {address}",
   "@keyboardWaiting": {
     "placeholders": {
@@ -468,5 +476,6 @@
   "keyboardUnpair": "Unpair",
   "keyboardEscape": "Ctrl+Alt+Shift+Esc brings them back at any time. The display’s own buttons don’t move them.",
   "noticeKeyboardStayed": "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing",
+  "noticeKeyboardLater": "The other computer isn’t connected yet. The keyboard and mouse go there once you sign in",
   "noticeKeyboardKey": "Can’t save the key for pairing"
 }
