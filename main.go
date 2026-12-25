@@ -19,9 +19,14 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater/native"
+
+	"github.com/binaryify/MonitorBar/internal/inputservice"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == inputservice.Flag {
+		os.Exit(inputservice.Main(os.Args[2:]))
+	}
 	if slices.Contains(os.Args[1:], "--probe") {
 		probe()
 		return

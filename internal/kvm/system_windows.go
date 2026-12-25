@@ -156,6 +156,7 @@ func (*winSystem) Trusted() bool {
 type hookRun struct {
 	h       handler
 	grab    bool
+	desktop *desktop // to take input on the one in use, or nil
 	thread  uint32
 	width   float64 // of the display the cursor waits on
 	touched int32
@@ -176,6 +177,13 @@ func startHooks(r *hookRun) error {
 	ready := make(chan error)
 	go func() {
 		runtime.LockOSThread() // for good: the thread ends with this
+		if r.desktop != nil {
+			if err := r.desktop.follow(); err != nil {
+				ready <- err
+				return
+			}
+			defer r.desktop.close()
+		}
 		r.thread = windows.GetCurrentThreadId()
 		var msg message
 		procPeekMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 0) // makes the queue Release posts to
@@ -184,10 +192,12 @@ func startHooks(r *hookRun) error {
 		if r.grab {
 			// Before the hooks: Windows may call them meanwhile, and they wait
 			// for the engine, which waits for this.
-			if front = takeFront(); adminInFront() {
-				procDestroyWindow.Call(front)
-				ready <- errAdmin
-				return
+			if r.desktop == nil { // else Windows keeps nothing from it
+				if front = takeFront(); adminInFront() {
+					procDestroyWindow.Call(front)
+					ready <- errAdmin
+					return
+				}
 			}
 			// The cursor stays in the middle, from where a movement is never
 			// cut short by the screen's edge.

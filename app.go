@@ -9,7 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/binaryify/MonitorBar/internal/display"
-	"github.com/binaryify/MonitorBar/internal/kvm"
+	"github.com/binaryify/MonitorBar/internal/inputservice"
 	"github.com/binaryify/MonitorBar/internal/usage"
 	"github.com/binaryify/MonitorBar/locales"
 )
@@ -92,7 +92,7 @@ func (a *app) ready(show bool) {
 	}()
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		a.s.stopMirrors()
-		a.s.keyboard.Stop()
+		a.s.closeKeyboard()
 		a.s.save()
 		display.RestoreGamma()
 		for _, o := range a.s.outputs {
@@ -106,8 +106,8 @@ func (a *app) ready(show bool) {
 	a.s.bindShortcuts = true
 	a.s.registerShortcuts()
 	a.s.syncMediaKeys()
-	a.s.keyboard = kvm.New(func() { a.s.post(a.s.keyboardChanged) }, func(p kvm.Peer) { a.s.post(func() { a.s.keyboardPaired(p) }) })
-	a.s.startKeyboard()
+	a.s.service.present = inputservice.Installed()
+	a.s.openKeyboard()
 	a.s.checkKeyboardAccess()
 	a.s.detect()
 	a.s.autoCheck()

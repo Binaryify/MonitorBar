@@ -65,6 +65,7 @@ type Config struct {
 	Listen   string // the address to wait for it on, or
 	Dial     string // the one to connect to
 	Swap     bool   // Ctrl and Command trade places
+	Fixed    bool   // connect with Peer only, never pair
 }
 
 // Start connects with cfg, in place of any connection before.
@@ -220,6 +221,9 @@ func (e *Engine) serve(ctx context.Context, raw net.Conn, server bool) error {
 		return ErrPairedElsewhere
 	}
 	if trust != helloTrusted || hello[0] != helloTrusted {
+		if cfg.Fixed {
+			return ErrPairedElsewhere
+		}
 		if err := e.pair(ctx, conn, r, state, peer, server); err != nil {
 			return err
 		}
@@ -506,9 +510,12 @@ func (l *link) write(done <-chan struct{}) {
 
 // MARK: Identity
 
+// KeyFile is where LoadIdentity keeps the key.
+const KeyFile = "keyboard-key.pem"
+
 // LoadIdentity reads this computer's key from dir, making one the first time.
 func LoadIdentity(dir string) (tls.Certificate, error) {
-	path := filepath.Join(dir, "keyboard-key.pem")
+	path := filepath.Join(dir, KeyFile)
 	var key *ecdsa.PrivateKey
 	if data, err := os.ReadFile(path); err == nil {
 		if block, _ := pem.Decode(data); block != nil {

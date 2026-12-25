@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"os"
 	"runtime"
 	"slices"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/binaryify/MonitorBar/internal/inputservice"
 	"github.com/binaryify/MonitorBar/internal/kvm"
 	"github.com/binaryify/MonitorBar/internal/mediakeys"
 	"github.com/binaryify/MonitorBar/internal/mitv"
@@ -25,7 +27,7 @@ type keyboardSettings struct {
 	Swap    bool     `json:"swap"`              // Ctrl and Command trade places there
 }
 
-// keyboardSharer is kvm.Engine, or a test's.
+// keyboardSharer is kvm.Engine, the service that has one, or a test's.
 type keyboardSharer interface {
 	Start(kvm.Config)
 	Stop()
@@ -37,6 +39,63 @@ type keyboardSharer interface {
 }
 
 const canShareKeyboard = runtime.GOOS == "darwin" || runtime.GOOS == "windows"
+
+// keyboardService is the Windows service that shares the keyboard in place
+// of MonitorBar, to reach the lock screen and administrators' windows.
+type keyboardService struct {
+	present bool // installed
+	busy    bool // being installed or removed, as the user is asked for consent
+}
+
+// openKeyboard begins sharing, through the service if there is one.
+func (s *store) openKeyboard() {
+	changed := func() { s.post(s.keyboardChanged) }
+	if s.service.present {
+		s.keyboard = inputservice.NewClient(changed)
+	} else {
+		s.keyboard = kvm.New(changed, func(p kvm.Peer) { s.post(func() { s.keyboardPaired(p) }) })
+	}
+	s.startKeyboard()
+}
+
+// closeKeyboard ends what MonitorBar does itself: the service goes on.
+func (s *store) closeKeyboard() {
+	if c, ok := s.keyboard.(io.Closer); ok {
+		c.Close()
+	} else {
+		s.keyboard.Stop()
+	}
+}
+
+// setKeyboardService installs the service, again if it is outdated, or
+// removes it, and then does what depends on that.
+func (s *store) setKeyboardService(on bool, then func()) {
+	if s.service.busy {
+		return
+	}
+	s.service.busy = true
+	s.dirty = true
+	s.save()          // the service reads the settings
+	s.closeKeyboard() // two of this computer would take turns
+	go func() {
+		var err error
+		if on {
+			err = inputservice.Install(dataDir())
+		} else {
+			err = inputservice.Uninstall()
+		}
+		present := inputservice.Installed()
+		s.post(func() {
+			s.service = keyboardService{present: present}
+			if err != nil {
+				s.notice = locales.NoticeKeyboardService()
+			} else if then != nil {
+				then()
+			}
+			s.openKeyboard()
+		})
+	}()
+}
 
 // startKeyboard connects to the other computer, or stops, as the settings
 // say. The Mac listens and Windows connects, whose firewall would ask about
@@ -85,7 +144,12 @@ func (s *store) keyboardPaired(p kvm.Peer) {
 }
 
 func (s *store) unpairKeyboard() {
-	s.prefs.Keyboard.Peer, s.dirty = kvm.Peer{}, true
+	forget := func() { s.prefs.Keyboard.Peer, s.dirty = kvm.Peer{}, true }
+	if s.service.present { // it knows no other computer
+		s.setKeyboardService(false, forget)
+		return
+	}
+	forget()
 	s.startKeyboard()
 }
 
@@ -202,6 +266,9 @@ func (p *panel) keyboard(c *ui.Context) {
 				s.keyboard.SetSwap(k.Swap)
 			}
 		})
+		if inputservice.Supported {
+			p.keyboardServiceRow(c)
+		}
 		ui.Row(c).Gap(6).Children(func() {
 			can := st.Connected || s.peerInput() != 0 // the picture goes to one that is off or locked too
 			e := chip(c.Key("keyboard-go"), false).Height(30).Grow(1).Basis(0).Disabled(!can)
@@ -217,6 +284,32 @@ func (p *panel) keyboard(c *ui.Context) {
 		})
 		note(locales.KeyboardEscape())
 	})
+}
+
+// keyboardServiceRow offers the service, and to replace one that is too old.
+func (p *panel) keyboardServiceRow(c *ui.Context) {
+	s := p.s
+	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, locales.KeyboardService()).FontSize(11).Grow(1)
+		on := s.service.present != s.service.busy // where it is going
+		if ui.Switch(c.Key("keyboard-service"), &on).Label(locales.KeyboardService()).Disabled(s.service.busy).Changed() {
+			s.setKeyboardService(on, nil)
+		}
+	})
+	old, _ := s.keyboard.(interface{ Outdated() bool })
+	text := locales.KeyboardServiceNote()
+	switch {
+	case s.service.busy:
+		text = locales.KeyboardServiceBusy()
+	case old != nil && old.Outdated():
+		text = locales.KeyboardServiceOutdated()
+		e := chip(c.Key("keyboard-service-update"), true).Height(28)
+		e.Children(func() { ui.Text(c, locales.KeyboardServiceUpdate()).FontSize(11).FontWeight(500).SingleLine() })
+		if e.Clicked() {
+			s.setKeyboardService(true, nil)
+		}
+	}
+	ui.Text(c, text).FontSize(10).TextColor(c.Theme().TextMuted)
 }
 
 // keyboardHelp explains setting it up and using it. It stays open meanwhile,

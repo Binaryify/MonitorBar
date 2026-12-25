@@ -391,6 +391,21 @@ func TestStrangersStayOut(t *testing.T) {
 	eventually(t, "refused again", func() bool { return errors.Is(stranger.Status().Err, ErrPairedElsewhere) })
 }
 
+// TestFixedNeverPairs: the service must not take a computer that no
+// administrator agreed to, though any program could press its buttons.
+func TestFixedNeverPairs(t *testing.T) {
+	mac, pc := pairOf(t)
+	pc.cfg.Fixed = true
+	pc.Start(pc.cfg)
+	eventually(t, "connected with the one paired", func() bool { return pc.Status().Connected })
+	mac.cfg.Peer = Peer{} // unpaired there, so it would ask
+	mac.Start(mac.cfg)
+	eventually(t, "refused", func() bool { return errors.Is(pc.Status().Err, ErrPairedElsewhere) })
+	if mac.Status().Code != "" || pc.Status().Code != "" {
+		t.Error("shows a code")
+	}
+}
+
 func TestRefusedCode(t *testing.T) {
 	mac, pc := newComputer(t, "Mac"), newComputer(t, "PC")
 	mac.cfg.Listen = freeAddress(t)

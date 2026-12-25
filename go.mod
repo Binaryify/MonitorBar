@@ -3,9 +3,10 @@ module github.com/binaryify/MonitorBar
 go 1.27.3
 
 require (
+	github.com/Microsoft/go-winio v0.6.4
 	github.com/ebitengine/purego v0.11.1
 	github.com/egoist/mygo v0.11.1
-	golang.org/x/sys v0.48.0
+	golang.org/x/sys v0.49.0
 )
 
 require (

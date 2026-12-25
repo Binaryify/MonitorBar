@@ -158,7 +158,8 @@ type store struct {
 	hasBuiltin bool // a MacBook's own display, to follow
 
 	keyboard       keyboardSharer // nil in tests, which leave the keyboard alone
-	keyboardDenied bool           // asked for, without the Accessibility permission
+	service        keyboardService
+	keyboardDenied bool // asked for, without the Accessibility permission
 }
 
 // output is a display and what reaches it.

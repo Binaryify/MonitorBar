@@ -1975,14 +1975,74 @@ func (msgs Messages) KeyboardHelpRescue() string {
 	return Catalog.Format(msgs.locale, "keyboardHelpRescue", nil)
 }
 
-// KeyboardHelpLimits says "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator wind…"
+// KeyboardHelpLimits says "The display’s own buttons don’t move them. To type the Windows password, answer UAC prompts or use administrator …"
 // in the language the app shows.
 func KeyboardHelpLimits() string { return In(i18n.Locale()).KeyboardHelpLimits() }
 
-// KeyboardHelpLimits says "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator wind…"
+// KeyboardHelpLimits says "The display’s own buttons don’t move them. To type the Windows password, answer UAC prompts or use administrator …"
 // in the language of msgs.
 func (msgs Messages) KeyboardHelpLimits() string {
 	return Catalog.Format(msgs.locale, "keyboardHelpLimits", nil)
+}
+
+// KeyboardService says "Also on the lock screen and in administrators’ windows"
+// in the language the app shows.
+func KeyboardService() string { return In(i18n.Locale()).KeyboardService() }
+
+// KeyboardService says "Also on the lock screen and in administrators’ windows"
+// in the language of msgs.
+func (msgs Messages) KeyboardService() string {
+	return Catalog.Format(msgs.locale, "keyboardService", nil)
+}
+
+// KeyboardServiceNote says "Installs a background service, with which the other computer’s keyboard and mouse can type the password before anyo…"
+// in the language the app shows.
+func KeyboardServiceNote() string { return In(i18n.Locale()).KeyboardServiceNote() }
+
+// KeyboardServiceNote says "Installs a background service, with which the other computer’s keyboard and mouse can type the password before anyo…"
+// in the language of msgs.
+func (msgs Messages) KeyboardServiceNote() string {
+	return Catalog.Format(msgs.locale, "keyboardServiceNote", nil)
+}
+
+// KeyboardServiceBusy says "Confirm in the window that Windows shows…"
+// in the language the app shows.
+func KeyboardServiceBusy() string { return In(i18n.Locale()).KeyboardServiceBusy() }
+
+// KeyboardServiceBusy says "Confirm in the window that Windows shows…"
+// in the language of msgs.
+func (msgs Messages) KeyboardServiceBusy() string {
+	return Catalog.Format(msgs.locale, "keyboardServiceBusy", nil)
+}
+
+// KeyboardServiceOutdated says "The background service is of an older version. Update it for this version’s improvements"
+// in the language the app shows.
+func KeyboardServiceOutdated() string { return In(i18n.Locale()).KeyboardServiceOutdated() }
+
+// KeyboardServiceOutdated says "The background service is of an older version. Update it for this version’s improvements"
+// in the language of msgs.
+func (msgs Messages) KeyboardServiceOutdated() string {
+	return Catalog.Format(msgs.locale, "keyboardServiceOutdated", nil)
+}
+
+// KeyboardServiceUpdate says "Update the service"
+// in the language the app shows.
+func KeyboardServiceUpdate() string { return In(i18n.Locale()).KeyboardServiceUpdate() }
+
+// KeyboardServiceUpdate says "Update the service"
+// in the language of msgs.
+func (msgs Messages) KeyboardServiceUpdate() string {
+	return Catalog.Format(msgs.locale, "keyboardServiceUpdate", nil)
+}
+
+// NoticeKeyboardService says "The background service was left as it is: an administrator didn’t agree, or security software blocked it"
+// in the language the app shows.
+func NoticeKeyboardService() string { return In(i18n.Locale()).NoticeKeyboardService() }
+
+// NoticeKeyboardService says "The background service was left as it is: an administrator didn’t agree, or security software blocked it"
+// in the language of msgs.
+func (msgs Messages) NoticeKeyboardService() string {
+	return Catalog.Format(msgs.locale, "noticeKeyboardService", nil)
 }
 
 // KeyboardSwap says "Swap Ctrl and ⌘ on the other computer"
@@ -2025,11 +2085,11 @@ func (msgs Messages) KeyboardEscape() string {
 	return Catalog.Format(msgs.locale, "keyboardEscape", nil)
 }
 
-// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: a program running as administrator is in front, as many games d…"
+// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: on Windows, a program running as administrator is in front, as …"
 // in the language the app shows.
 func NoticeKeyboardStayed() string { return In(i18n.Locale()).NoticeKeyboardStayed() }
 
-// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: a program running as administrator is in front, as many games d…"
+// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: on Windows, a program running as administrator is in front, as …"
 // in the language of msgs.
 func (msgs Messages) NoticeKeyboardStayed() string {
 	return Catalog.Format(msgs.locale, "noticeKeyboardStayed", nil)
