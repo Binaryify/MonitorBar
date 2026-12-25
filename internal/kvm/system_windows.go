@@ -29,6 +29,7 @@ var (
 	procSendInput               = user32.NewProc("SendInput")
 	procSetCursorPos            = user32.NewProc("SetCursorPos")
 	procGetCursorPos            = user32.NewProc("GetCursorPos")
+	procGetCursorInfo           = user32.NewProc("GetCursorInfo")
 	procGetSystemMetrics        = user32.NewProc("GetSystemMetrics")
 	procMonitorFromPoint        = user32.NewProc("MonitorFromPoint")
 	procGetMonitorInfo          = user32.NewProc("GetMonitorInfoW")
@@ -125,6 +126,12 @@ var (
 	_ [40]byte = [unsafe.Sizeof(keyInput{})]byte{}
 )
 
+type cursorInfo struct {
+	size, flags uint32
+	handle      uintptr
+	at          point
+}
+
 type monitorInfo struct {
 	size                     uint32
 	left, top, right, bottom int32
@@ -136,7 +143,9 @@ type monitorInfo struct {
 // reaches neither the lock screen, nor windows running as administrator
 // unless MonitorBar does too.
 type winSystem struct {
-	x, y float64 // the cursor, with the fractions Windows drops
+	x, y   float64 // the cursor, with the fractions Windows drops
+	hidden bool    // it was, so that only programs know where it went
+	dx, dy float64 // movement short of a pixel while it is
 }
 
 func newSystem() system { return &winSystem{} }
@@ -407,7 +416,7 @@ func sendMouse(dx, dy int32, data, flags uint32) {
 
 func (s *winSystem) Enter() {
 	at := cursor()
-	s.x, s.y = float64(at.x), float64(at.y)
+	s.x, s.y, s.hidden = float64(at.x), float64(at.y), false
 	s.place() // wakes the display
 }
 
@@ -424,11 +433,52 @@ func (s *winSystem) place() {
 }
 
 func (s *winSystem) Move(dx, dy float32) {
+	if cursorHidden() {
+		if !s.hidden {
+			s.hidden, s.dx, s.dy = true, 0, 0
+		}
+		s.push(dx, dy)
+		return
+	}
+	if s.hidden { // back, wherever the program left it
+		at := cursor()
+		s.x, s.y, s.hidden = float64(at.x), float64(at.y), false
+	}
 	width := monitorAt(point{int32(s.x), int32(s.y)}).width()
 	x, y := s.x+float64(dx)*width, s.y+float64(dy)*width
 	m := monitorAt(point{int32(x), int32(y)})
 	s.x, s.y = clampTo([]screen{{float64(m.left), float64(m.top), float64(m.right), float64(m.bottom)}}, x, y)
 	s.place()
+}
+
+// push moves the mouse rather than the cursor. A program that hides the
+// cursor, as a game does to look around, wants to know how far the mouse
+// went, and gets nothing out of where the cursor is.
+func (s *winSystem) push(dx, dy float32) {
+	at := cursor()
+	width := monitorAt(at).width()
+	s.dx, s.dy = s.dx+float64(dx)*width, s.dy+float64(dy)*width
+	x, y := int32(s.dx), int32(s.dy)
+	if x == 0 && y == 0 {
+		return
+	}
+	s.dx, s.dy = s.dx-float64(x), s.dy-float64(y)
+	sendMouse(x, y, 0, mouseMove)
+	// Without a mouse, Windows hides the cursor by itself. The pointer's
+	// acceleration must not show then.
+	const mousePresent = 19
+	if ok, _, _ := procGetSystemMetrics.Call(mousePresent); ok == 0 {
+		procSetCursorPos.Call(uintptr(at.x+x), uintptr(at.y+y))
+	}
+}
+
+// cursorHidden is false if it can't be told.
+func cursorHidden() bool {
+	const showing = 1
+	c := cursorInfo{}
+	c.size = uint32(unsafe.Sizeof(c))
+	ok, _, _ := procGetCursorInfo.Call(uintptr(unsafe.Pointer(&c)))
+	return ok != 0 && c.flags&showing == 0
 }
 
 func (s *winSystem) Button(b uint8, down bool) {

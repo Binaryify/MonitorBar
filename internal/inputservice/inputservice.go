@@ -29,7 +29,7 @@ const Flag = "--input-service"
 // version is raised when the service has to be replaced, which asks the user
 // for an administrator's consent: with a change here or in package kvm that
 // matters to it, not with every release.
-const version = 1
+const version = 2
 
 // Settings are what MonitorBar may change without an administrator.
 type Settings struct {
