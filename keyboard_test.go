@@ -49,7 +49,7 @@ func keyboardPanel(t *testing.T) (*panel, *fakeKeyboard) {
 	k := &fakeKeyboard{status: kvm.Status{Connected: true, Peer: "DESKTOP", Trusted: true}}
 	p.maxContent = 1000
 	p.s.keyboard = k
-	p.s.prefs.Tab = "picture"
+	p.s.prefs.Tab = "keyboard"
 	p.s.prefs.Keyboard = keyboardSettings{On: true, Swap: true, Peer: kvm.Peer{ID: "id", Name: "DESKTOP"}}
 	return p, k
 }
@@ -127,7 +127,7 @@ func TestKeyboardCard(t *testing.T) {
 		t.Error("no word of the input to choose")
 	}
 	for _, open := range []bool{true, false} {
-		if err := tt.Click("使用说明"); err != nil {
+		if err := tt.Click(map[bool]string{true: "展开", false: "收起"}[open]); err != nil {
 			t.Fatal(err)
 		}
 		tt.Frame()
@@ -135,6 +135,13 @@ func TestKeyboardCard(t *testing.T) {
 			t.Errorf("help open: want %v in %q", open, tt.Texts())
 		}
 	}
+	inputs := p.s.inputs
+	p.s.inputs = nil
+	if tt.Frame(); !tt.HasText("这台显示器的输入源不能在 MonitorBar 里切换，键鼠只能用「立即切过去」切换") {
+		t.Errorf("no word of the missing inputs in %q", tt.Texts())
+	}
+	p.s.inputs = inputs
+	tt.Frame()
 	if err := tt.Click("立即切过去"); err != nil {
 		t.Fatal(err)
 	}

@@ -60,14 +60,14 @@ MonitorBar 只在 REDMI 显示器 G Pro 27U 2026 上测试过，不保证在你�
 
 键鼠插在哪台电脑上都可以，按键和鼠标操作经局域网加密传给另一台。两台电脑都要运行 MonitorBar，并在同一网络内。第一次设置时，两台电脑各需要能操作一次（可以临时换插键鼠）：
 
-1. Mac：在「画面 → 键鼠跟随输入源」打开开关，允许「辅助功能」权限，记下显示的地址。
+1. Mac：在「键鼠」页打开开关，允许「辅助功能」权限，记下显示的地址。
 2. Windows：打开同一个开关，填写 Mac 的地址，点「连接」。
 3. 两边会显示同一个 6 位数字，各点一次「一样，配对」。只需要配对一次。
 4. 在两台电脑上各自选好「另一台电脑的输入源」。
 
 之后用面板按钮或输入源快捷键切换，键鼠就会跟随。切回来时，用传过去的键鼠操作另一台的 MonitorBar 即可，建议给两台都录制输入源快捷键。
 
-- 「立即切过去」把画面和键鼠一起切到另一台电脑；卡片标题旁的「?」里有完整的使用说明。
+- 「立即切过去」把画面和键鼠一起切到另一台电脑；页面下方有完整的使用说明。
 - 随时按 **Ctrl+Alt+Shift+Esc** 收回键鼠。直接使用另一台电脑自己的键鼠，或者网络断开时，也会自动收回；10 秒内恢复连接会自动接上。
 - 切到另一台电脑后，它关机、重启或锁屏，键鼠会先回来；有人在那台电脑上登录（MonitorBar 需要开机自启）或解锁后，键鼠自动再过去，不用来回切换。期间在 Mac 上点过鼠标、切回本机或按了收回快捷键，就不会再过去。
 - 只有在 MonitorBar 里切换才会跟随，用显示器的实体按键或遥控器切换时不会，此时可以按一次对应的输入源快捷键，让键鼠跟过去。
@@ -184,7 +184,7 @@ REDMI monitors do not support DDC/CI, so the usual tools (MonitorControl, Better
 
 Custom scenes save hardware brightness, software dimming, warmth, and supported DDC/CI contrast, sharpness and RGB gains. Input, volume, resolution and refresh rate stay unchanged. Each display keeps a persistent baseline from its first successful full DDC/CI read. Built-in scenes use their preset brightness and warmth and restore the other picture controls from that baseline. **Restore Defaults** restores the complete captured baseline, not factory settings. With sync enabled, each display restores its own baseline. Missing or unsupported controls stay unchanged, and older scenes remain compatible.
 
-**Keyboard and mouse follow the input** (off by default) lets a Mac and a Windows PC on one display share one keyboard and mouse: switch the input in MonitorBar and they go along, encrypted over the local network. Turn it on under **Picture** on both computers, enter the Mac's address on Windows, compare the 6-digit code, and choose the other computer's input on each. Ctrl+Alt+Shift+Esc brings them back at any time. Switching with the display's own buttons doesn't move them, and they don't reach the Windows lock screen, UAC prompts or windows running as administrator. Parts are ported from [DuoInput](https://github.com/Eginn-33/DuoInput) (MIT).
+**Keyboard and mouse follow the input** (off by default) lets a Mac and a Windows PC on one display share one keyboard and mouse: switch the input in MonitorBar and they go along, encrypted over the local network. Turn it on under **Keyboard & Mouse** on both computers, enter the Mac's address on Windows, compare the 6-digit code, and choose the other computer's input on each. Ctrl+Alt+Shift+Esc brings them back at any time. Switching with the display's own buttons doesn't move them. To reach the Windows lock screen, UAC prompts and windows running as administrator, turn on the background service on Windows, which is off by default. Parts are ported from [DuoInput](https://github.com/Eginn-33/DuoInput) (MIT).
 
 ## 许可证
 

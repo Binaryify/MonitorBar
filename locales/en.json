@@ -34,6 +34,7 @@
   "aboutHomepage": "Project Page",
   "tabOverview": "Overview",
   "tabPicture": "Picture",
+  "tabKeyboard": "Keyboard & Mouse",
   "tabModes": "Resolution",
   "tabActivity": "Screen Time",
   "updateAvailable": "New version {version}",
@@ -477,6 +478,18 @@
   "keyboardServiceOutdated": "The background service is of an older version. Update it for this version’s improvements",
   "keyboardServiceUpdate": "Update the service",
   "noticeKeyboardService": "The background service was left as it is: an administrator didn’t agree, or security software blocked it",
+  "keyboardOptions": "Settings",
+  "keyboardPairedWith": "Paired with {name}",
+  "@keyboardPairedWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboardHelpShow": "Show",
+  "keyboardHelpHide": "Hide",
+  "keyboardNoInputs": "MonitorBar can’t switch this display’s inputs, so only the button moves the keyboard and mouse",
   "keyboardSwap": "Swap Ctrl and ⌘ on the other computer",
   "keyboardGo": "Switch Now",
   "keyboardUnpair": "Unpair",

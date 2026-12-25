@@ -24,6 +24,7 @@ type tab struct {
 var tabs = []tab{
 	{"overview", locales.TabOverview, "display"},
 	{"picture", locales.TabPicture, "sliders"},
+	{"keyboard", locales.TabKeyboard, "keyboard"},
 	{"modes", locales.TabModes, "aspect"},
 	{"activity", locales.TabActivity, "chart"},
 }
@@ -46,7 +47,7 @@ type panel struct {
 	settle         int     // frames still to draw while the sizes catch up
 	ownFrame       bool    // this frame was asked for by settle
 
-	keyboardHelp bool // the keyboard card explains itself
+	keyboardHelp bool // the user opened the keyboard's help, or closed it before pairing
 }
 
 func (p *panel) view(c *ui.Context) {
@@ -300,6 +301,8 @@ func (p *panel) content(c *ui.Context) {
 			switch t.id {
 			case "picture":
 				p.picture(c)
+			case "keyboard":
+				p.keyboard(c)
 			case "modes":
 				p.modes(c)
 			case "activity":

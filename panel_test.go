@@ -464,7 +464,7 @@ func TestTabsShareTheOverviewsHeight(t *testing.T) {
 	p.maxContent = 2000
 	tt := newTester(p)
 	want := p.height
-	for _, tab := range []string{"画面", "分辨率", "屏幕时间", "概览"} {
+	for _, tab := range []string{"画面", "键鼠", "分辨率", "屏幕时间", "概览"} {
 		if err := tt.Click(tab); err != nil {
 			t.Fatal(err)
 		}

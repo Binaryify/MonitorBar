@@ -277,6 +277,16 @@ func (msgs Messages) TabPicture() string {
 	return Catalog.Format(msgs.locale, "tabPicture", nil)
 }
 
+// TabKeyboard says "Keyboard & Mouse"
+// in the language the app shows.
+func TabKeyboard() string { return In(i18n.Locale()).TabKeyboard() }
+
+// TabKeyboard says "Keyboard & Mouse"
+// in the language of msgs.
+func (msgs Messages) TabKeyboard() string {
+	return Catalog.Format(msgs.locale, "tabKeyboard", nil)
+}
+
 // TabModes says "Resolution"
 // in the language the app shows.
 func TabModes() string { return In(i18n.Locale()).TabModes() }
@@ -2043,6 +2053,56 @@ func NoticeKeyboardService() string { return In(i18n.Locale()).NoticeKeyboardSer
 // in the language of msgs.
 func (msgs Messages) NoticeKeyboardService() string {
 	return Catalog.Format(msgs.locale, "noticeKeyboardService", nil)
+}
+
+// KeyboardOptions says "Settings"
+// in the language the app shows.
+func KeyboardOptions() string { return In(i18n.Locale()).KeyboardOptions() }
+
+// KeyboardOptions says "Settings"
+// in the language of msgs.
+func (msgs Messages) KeyboardOptions() string {
+	return Catalog.Format(msgs.locale, "keyboardOptions", nil)
+}
+
+// KeyboardPairedWith says "Paired with {name}"
+// in the language the app shows.
+func KeyboardPairedWith(name string) string { return In(i18n.Locale()).KeyboardPairedWith(name) }
+
+// KeyboardPairedWith says "Paired with {name}"
+// in the language of msgs.
+func (msgs Messages) KeyboardPairedWith(name string) string {
+	return Catalog.Format(msgs.locale, "keyboardPairedWith", map[string]any{"name": name})
+}
+
+// KeyboardHelpShow says "Show"
+// in the language the app shows.
+func KeyboardHelpShow() string { return In(i18n.Locale()).KeyboardHelpShow() }
+
+// KeyboardHelpShow says "Show"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpShow() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpShow", nil)
+}
+
+// KeyboardHelpHide says "Hide"
+// in the language the app shows.
+func KeyboardHelpHide() string { return In(i18n.Locale()).KeyboardHelpHide() }
+
+// KeyboardHelpHide says "Hide"
+// in the language of msgs.
+func (msgs Messages) KeyboardHelpHide() string {
+	return Catalog.Format(msgs.locale, "keyboardHelpHide", nil)
+}
+
+// KeyboardNoInputs says "MonitorBar can’t switch this display’s inputs, so only the button moves the keyboard and mouse"
+// in the language the app shows.
+func KeyboardNoInputs() string { return In(i18n.Locale()).KeyboardNoInputs() }
+
+// KeyboardNoInputs says "MonitorBar can’t switch this display’s inputs, so only the button moves the keyboard and mouse"
+// in the language of msgs.
+func (msgs Messages) KeyboardNoInputs() string {
+	return Catalog.Format(msgs.locale, "keyboardNoInputs", nil)
 }
 
 // KeyboardSwap says "Swap Ctrl and ⌘ on the other computer"

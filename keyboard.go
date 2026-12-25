@@ -201,63 +201,93 @@ func (s *store) goToPeer() {
 	}
 }
 
-// keyboard is the card of the keyboard and mouse that follow the input.
+// MARK: 键鼠
+
+// keyboard is the tab of the keyboard and mouse that follow the input.
 func (p *panel) keyboard(c *ui.Context) {
+	p.keyboardStatus(c)
+	if k := &p.s.prefs.Keyboard; k.On && p.s.keyboard != nil && k.Peer.ID != "" {
+		p.keyboardOptions(c)
+	}
+	p.keyboardHelpCard(c)
+}
+
+// keyboardNote is a remark below what it is about.
+func keyboardNote(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(10).TextColor(c.Theme().TextMuted)
+}
+
+// keyboardStatus turns sharing on, pairs, and hands the keyboard over.
+func (p *panel) keyboardStatus(c *ui.Context) {
 	s := p.s
 	k := &s.prefs.Keyboard
-	if !canShareKeyboard || !k.On && len(s.sources()) == 0 { // no input to follow
-		return
-	}
-	note := func(text string) { ui.Text(c, text).FontSize(10).TextColor(c.Theme().TextMuted) }
 	card(c.Key("keyboard-card"), func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			icon(c, "keyboard").FontSize(13)
-			ui.Text(c, locales.Keyboard()).FontSize(12).FontWeight(600)
-			help := chip(c.Key("keyboard-help"), p.keyboardHelp).Size(20, 20).Radius(10).
-				Tooltip(locales.KeyboardHelp()).Label(locales.KeyboardHelp())
-			help.Children(func() { icon(c, "help").FontSize(12) })
-			if help.Clicked() {
-				p.keyboardHelp = !p.keyboardHelp
-			}
-			ui.Box(c).Grow(1)
+			ui.Text(c, locales.Keyboard()).FontSize(12).FontWeight(600).Grow(1)
 			if on := k.On; ui.Switch(c.Key("keyboard"), &on).Label(locales.Keyboard()).Changed() {
 				s.setKeyboard(on)
 			}
 		})
-		if p.keyboardHelp {
-			keyboardHelp(c)
-		}
 		if !k.On || s.keyboard == nil {
-			note(locales.KeyboardNote())
+			keyboardNote(c, locales.KeyboardNote())
 			return
 		}
 		st := s.keyboard.Status()
 		if runtime.GOOS == "windows" && !st.Connected && st.Code == "" {
 			p.keyboardAddress(c)
 		}
-		note(keyboardStatus(st, k))
-		if st.Code != "" {
-			ui.Text(c, st.Code).FontSize(26).FontWeight(600).FontFeatures("tnum").LetterSpacing(2)
-			if !st.Confirmed {
-				ui.Row(c).Gap(6).Children(func() {
-					for _, same := range []bool{true, false} {
-						label := locales.KeyboardCodeSame()
-						if !same {
-							label = locales.KeyboardCodeDiffers()
-						}
-						e := chip(c.Key(label), same).Height(30).Grow(1).Basis(0)
-						e.Children(func() { ui.Text(c, label).FontSize(11).FontWeight(500).SingleLine() })
-						if e.Clicked() {
-							s.keyboard.Confirm(same)
-						}
-					}
-				})
+		ui.Row(c).Gap(7).AlignItems(ui.Center).Children(func() {
+			dot := ui.Box(c).Size(7, 7).Radius(4).Background(tint(c, 0.3))
+			if st.Connected {
+				dot.Background(c.Theme().Accent)
 			}
+			ui.Text(c, keyboardState(st, k)).FontSize(11).Grow(1).Basis(0)
+		})
+		if st.Code != "" {
+			p.keyboardCode(c, st)
 			return
 		}
 		if k.Peer.ID == "" {
 			return
 		}
+		can := st.Connected || s.peerInput() != 0 // the picture goes to one that is off or locked too
+		e := chip(c.Key("keyboard-go"), can).Height(34).Disabled(!can)
+		e.Children(func() { ui.Text(c, locales.KeyboardGo()).FontSize(12).FontWeight(500).SingleLine() })
+		if e.Clicked() && can {
+			s.goToPeer()
+		}
+		keyboardNote(c, locales.KeyboardEscape())
+	})
+}
+
+// keyboardCode is for the user to compare on both computers.
+func (p *panel) keyboardCode(c *ui.Context, st kvm.Status) {
+	ui.Text(c, st.Code).FontSize(26).FontWeight(600).FontFeatures("tnum").LetterSpacing(2)
+	if st.Confirmed {
+		return
+	}
+	ui.Row(c).Gap(6).Children(func() {
+		for _, same := range []bool{true, false} {
+			label := locales.KeyboardCodeSame()
+			if !same {
+				label = locales.KeyboardCodeDiffers()
+			}
+			e := chip(c.Key(label), same).Height(30).Grow(1).Basis(0)
+			e.Children(func() { ui.Text(c, label).FontSize(11).FontWeight(500).SingleLine() })
+			if e.Clicked() {
+				p.s.keyboard.Confirm(same)
+			}
+		}
+	})
+}
+
+// keyboardOptions are for the computer paired with.
+func (p *panel) keyboardOptions(c *ui.Context) {
+	s := p.s
+	k := &s.prefs.Keyboard
+	card(c.Key("keyboard-options"), func() {
+		cardTitle(c, locales.KeyboardOptions(), "sliders", "")
 		p.keyboardInput(c)
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, locales.KeyboardSwap()).FontSize(11).Grow(1)
@@ -269,20 +299,38 @@ func (p *panel) keyboard(c *ui.Context) {
 		if inputservice.Supported {
 			p.keyboardServiceRow(c)
 		}
-		ui.Row(c).Gap(6).Children(func() {
-			can := st.Connected || s.peerInput() != 0 // the picture goes to one that is off or locked too
-			e := chip(c.Key("keyboard-go"), false).Height(30).Grow(1).Basis(0).Disabled(!can)
-			e.Children(func() { ui.Text(c, locales.KeyboardGo()).FontSize(11).FontWeight(500).SingleLine() })
-			if e.Clicked() && can {
-				s.goToPeer()
-			}
-			e = chip(c.Key("keyboard-unpair"), false).Height(30).Grow(1).Basis(0)
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, locales.KeyboardPairedWith(k.Peer.Name)).FontSize(11).Grow(1).Basis(0).SingleLine()
+			e := chip(c.Key("keyboard-unpair"), false).Height(28).PaddingX(12)
 			e.Children(func() { ui.Text(c, locales.KeyboardUnpair()).FontSize(11).FontWeight(500).SingleLine() })
 			if e.Clicked() {
 				s.unpairKeyboard()
 			}
 		})
-		note(locales.KeyboardEscape())
+	})
+}
+
+// keyboardHelpCard explains setting it up and using it: open until the
+// computers are paired, then for the user to open.
+func (p *panel) keyboardHelpCard(c *ui.Context) {
+	open := p.keyboardHelp != (p.s.prefs.Keyboard.Peer.ID == "")
+	card(c.Key("keyboard-help-card"), func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			icon(c, "help").FontSize(13)
+			ui.Text(c, locales.KeyboardHelp()).FontSize(12).FontWeight(600).Grow(1)
+			label := locales.KeyboardHelpShow()
+			if open {
+				label = locales.KeyboardHelpHide()
+			}
+			e := chip(c.Key("keyboard-help"), false).Height(24).PaddingX(10)
+			e.Children(func() { ui.Text(c, label).FontSize(10).FontWeight(500).SingleLine() })
+			if e.Clicked() {
+				p.keyboardHelp = !p.keyboardHelp
+			}
+		})
+		if open {
+			keyboardHelp(c)
+		}
 	})
 }
 
@@ -309,11 +357,10 @@ func (p *panel) keyboardServiceRow(c *ui.Context) {
 			s.setKeyboardService(true, nil)
 		}
 	}
-	ui.Text(c, text).FontSize(10).TextColor(c.Theme().TextMuted)
+	keyboardNote(c, text)
 }
 
-// keyboardHelp explains setting it up and using it. It stays open meanwhile,
-// as a tooltip would not: the steps go back and forth between two computers.
+// keyboardHelp is what the help card says.
 func keyboardHelp(c *ui.Context) {
 	list := func(title string, numbered bool, items ...string) {
 		ui.Text(c, title).FontSize(11).FontWeight(600)
@@ -328,7 +375,7 @@ func keyboardHelp(c *ui.Context) {
 			})
 		}
 	}
-	ui.Column(c.Key("keyboard-help-text")).Gap(6).Padding(10).Radius(9).Background(tint(c, 0.05)).Children(func() {
+	ui.Column(c.Key("keyboard-help-text")).Gap(6).Children(func() {
 		list(locales.KeyboardHelpSetup(), true, locales.KeyboardHelpTurnOn(), locales.KeyboardHelpConnect(),
 			locales.KeyboardHelpPair(), locales.KeyboardHelpInput())
 		list(locales.KeyboardHelpUse(), false, locales.KeyboardHelpGo(), locales.KeyboardHelpBack(),
@@ -360,6 +407,7 @@ func (p *panel) keyboardInput(c *ui.Context) {
 	s := p.s
 	sources := s.sources()
 	if len(sources) == 0 {
+		keyboardNote(c, locales.KeyboardNoInputs())
 		return
 	}
 	d := s.prefs.display(s.monitor.Key)
@@ -387,9 +435,9 @@ func (p *panel) keyboardInput(c *ui.Context) {
 	}
 }
 
-// keyboardStatus says how the connection to the other computer is, and what
+// keyboardState says how the connection to the other computer is, and what
 // to do about it.
-func keyboardStatus(st kvm.Status, k *keyboardSettings) string {
+func keyboardState(st kvm.Status, k *keyboardSettings) string {
 	switch {
 	case st.Confirmed:
 		return locales.KeyboardConfirmThere(st.Peer)
