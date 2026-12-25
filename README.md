@@ -90,7 +90,7 @@ MonitorBar 只在 REDMI 显示器 G Pro 27U 2026 上测试过，不保证在你�
 
 从 [Releases](https://github.com/binaryify/MonitorBar/releases) 或 [CI 产物](https://github.com/binaryify/MonitorBar/actions) 下载：
 
-- **macOS**（Apple Silicon / Intel，macOS 12+）：打开 `.dmg`，把 MonitorBar 拖进「应用程序」。应用未签名，首次打开需右键 → 打开。第一次连接显示器时允许「查找本地网络上的设备」。
+- **macOS**（Apple Silicon / Intel，macOS 12+）：打开 `.dmg`，把 MonitorBar 拖进「应用程序」。应用没有经过苹果公证，首次打开需右键 → 打开。第一次连接显示器时允许「查找本地网络上的设备」。
 - **Windows 10 / 11**：把 `MonitorBar.exe` 和同目录的 `icon.png` 放到任意文件夹（推荐 `%LOCALAPPDATA%\Programs\MonitorBar`）后运行。托盘图标默认在 `^` 溢出区，可拖到任务栏常驻。
 
 开机自启：默认关闭，由用户自己选择开启——面板右上角「⋯」→「登录时启动」，或命令行 `MonitorBar --open-at-login on`（`off` 关闭）。
@@ -142,7 +142,7 @@ MONITORBAR_SNAPSHOTS=docs/screenshots go test -run TestSnapshots .   # 重新生
 go tool mygo build -platform darwin/universal,windows/amd64          # 打包两端（可在 Mac 上交叉编译 Windows 版）
 ```
 
-发布：先在 `CHANGELOG.md` 写好这个版本的说明（应用内的更新提示会显示它），再推送版本标签。CI 会用仓库 Secret `MYGO_UPDATER_PRIVATE_KEY` 签名，打包 macOS dmg、Windows zip 与更新包，并创建 GitHub Release。
+发布：先在 `CHANGELOG.md` 写好这个版本的说明（应用内的更新提示会显示它），再推送版本标签。CI 会用仓库 Secret `MYGO_UPDATER_PRIVATE_KEY` 签名更新包，用 `MACOS_CERTIFICATE`（自签名证书，不能更换，否则用户要重新授权辅助功能）签名 macOS 应用，打包 macOS dmg、Windows zip 与更新包，并创建 GitHub Release。
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0

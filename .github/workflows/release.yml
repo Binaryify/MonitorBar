@@ -24,12 +24,32 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.tmp && mv mygo.tmp mygo.json
+      - name: Import the signing certificate
+        # Self-signed, for macOS to know an update as the same app: signed ad
+        # hoc, it lost the Accessibility permission with every version. Another
+        # certificate would cost every user the permission once more.
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          base64 --decode <<< "$MACOS_CERTIFICATE" > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
       - name: Build
         # The secret signs the updates that installed apps download.
         env:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
           GH_TOKEN: ${{ github.token }}
-        run: go tool mygo build -platform darwin/universal,windows/amd64
+        run: |
+          go tool mygo build -platform darwin/universal,windows/amd64 -sign "MonitorBar Signing"
+          codesign --verify --deep --strict -R='certificate root = H"6ee049179708bd06436ad9eab861f5a15bd17555"' build/darwin-universal/MonitorBar.app
       - name: Package
         run: |
           mkdir dist
