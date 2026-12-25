@@ -2,7 +2,10 @@
 
 package kvm
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 // noSystem is where a keyboard can't be shared.
 type noSystem struct{}
@@ -15,6 +18,7 @@ func (noSystem) Trusted() bool            { return false }
 func (noSystem) Grab(handler) error       { return errUnsupported }
 func (noSystem) Watch(handler) error      { return errUnsupported }
 func (noSystem) Release()                 {}
+func (noSystem) LastClick() time.Time     { return time.Time{} }
 func (noSystem) Enter()                   {}
 func (noSystem) Move(float32, float32)    {}
 func (noSystem) Button(uint8, bool)       {}

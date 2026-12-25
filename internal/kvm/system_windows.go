@@ -7,6 +7,7 @@ import (
 	"math"
 	"runtime"
 	"sync/atomic"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -266,6 +267,9 @@ func adminInFront() bool {
 	defer token.Close()
 	return token.IsElevated()
 }
+
+// LastClick can't be told: Windows only says when there was any input.
+func (*winSystem) LastClick() time.Time { return time.Time{} }
 
 func (s *winSystem) Release() {
 	if r := currentHook.Swap(nil); r != nil {

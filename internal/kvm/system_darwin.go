@@ -75,6 +75,7 @@ var (
 	cgEventCreateScroll         func(source uintptr, unit, wheels uint32, y, x, z int32) uintptr
 	cgEventSourceCreate         func(state int32) uintptr
 	cgEventSourceFlags          func(state int32) uint64
+	cgEventSourceSince          func(state int32, kind uint32) float64
 	cgAssociateMouse            func(connected bool) int32
 	cgWarpMouse                 func(to cgPoint) int32
 	cgGetActiveDisplayList      func(max uint32, ids *uint32, count *uint32) int32
@@ -117,7 +118,8 @@ func load() {
 			&cgEventCreateMouse: "CGEventCreateMouseEvent", &cgEventCreateKeyboard: "CGEventCreateKeyboardEvent",
 			&cgEventCreateScroll: "CGEventCreateScrollWheelEvent2", &cgEventSourceCreate: "CGEventSourceCreate",
 			&cgEventSourceFlags: "CGEventSourceFlagsState", &cgAssociateMouse: "CGAssociateMouseAndMouseCursorPosition",
-			&cgWarpMouse: "CGWarpMouseCursorPosition", &cgGetActiveDisplayList: "CGGetActiveDisplayList",
+			&cgEventSourceSince: "CGEventSourceSecondsSinceLastEventType",
+			&cgWarpMouse:        "CGWarpMouseCursorPosition", &cgGetActiveDisplayList: "CGGetActiveDisplayList",
 			&cgDisplayBounds: "CGDisplayBounds",
 		} {
 			purego.RegisterLibFunc(fn, cg, name)
@@ -229,6 +231,13 @@ func startTap(r *tapRun) error {
 		cfRelease(r.tap)
 	}()
 	return <-ready
+}
+
+func (*macSystem) LastClick() time.Time {
+	load()
+	const session, hardware, leftDown = 0, 1, 1
+	ago := min(cgEventSourceSince(session, leftDown), cgEventSourceSince(hardware, leftDown))
+	return time.Now().Add(-time.Duration(min(ago, 1e6) * float64(time.Second)))
 }
 
 func (s *macSystem) Release() {

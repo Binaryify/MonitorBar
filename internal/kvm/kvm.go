@@ -34,6 +34,9 @@ type system interface {
 	Grab(h handler) error // take the keyboard and mouse for h
 	Watch(h handler) error
 	Release() // end a Grab or a Watch
+	// LastClick is when this computer's mouse was last clicked, zero if
+	// that can't be told.
+	LastClick() time.Time
 
 	Enter()              // the other computer's input starts coming
 	Move(dx, dy float32) // as onMove tells it
@@ -85,6 +88,7 @@ type Engine struct {
 	// where the picture is, even while it can't be there: the other computer
 	// may be off or locked. It goes once someone arrives there.
 	away     bool
+	since    time.Time // when the keyboard last came back here, or was meant to go
 	arriving bool      // nobody was seen here yet since the start, or since it was locked
 	arrived  time.Time // until when someone counts as just arrived here
 
@@ -137,7 +141,7 @@ func (e *Engine) SetSwap(on bool) {
 func (e *Engine) ToPeer() bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.away = e.cancel != nil && e.mode != Controlled
+	e.away, e.since = e.cancel != nil && e.mode != Controlled, time.Now()
 	return e.cross()
 }
 
@@ -162,6 +166,15 @@ func (e *Engine) cross() bool {
 		e.link.send(msgEnter)
 	}
 	return true
+}
+
+// usedSince is whether the user went on with this computer after the
+// keyboard couldn't be with the other one, and would miss it here. A click
+// tells: whoever waits for the other computer may well type or move the
+// mouse, but clicks nothing on a screen they don't see.
+func (e *Engine) usedSince() bool {
+	const settling = time.Second // of the click that switched
+	return e.sys.LastClick().After(e.since.Add(settling))
 }
 
 // ToHere brings this computer's keyboard and mouse back.
@@ -193,6 +206,7 @@ func (e *Engine) toLocal() {
 	clear(e.buttons)
 	clear(e.keys)
 	e.sys.Release()
+	e.since = time.Now()
 	e.setMode(Local)
 }
 
@@ -357,7 +371,9 @@ func (e *Engine) message(l *link, kind byte, body []byte) error {
 	switch kind {
 	case msgPing:
 		if len(body) == 1 && body[0] == pingArrived && e.away && e.mode == Local {
-			e.cross()
+			if e.away = !e.usedSince(); e.away {
+				e.cross()
+			}
 		}
 		return nil
 	case msgEnter:

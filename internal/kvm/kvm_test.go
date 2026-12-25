@@ -19,6 +19,7 @@ type fakeSystem struct {
 	h        handler
 	grabbing bool
 	denied   bool
+	clicked  time.Time
 }
 
 func (f *fakeSystem) add(format string, args ...any) {
@@ -43,6 +44,16 @@ func (f *fakeSystem) deny(on bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.denied = on
+}
+func (f *fakeSystem) click(at time.Time) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.clicked = at
+}
+func (f *fakeSystem) LastClick() time.Time {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.clicked
 }
 func (f *fakeSystem) Trusted() bool {
 	f.mu.Lock()
@@ -330,6 +341,24 @@ func TestArrival(t *testing.T) {
 	mac.arriving = true // as in a new process
 	mac.Engine.mu.Unlock()
 	crossed("after signing in")
+
+	restart()
+	pc.sys.click(time.Now()) // the last one there, as the keyboard came back
+	mac.Engine.mu.Lock()
+	mac.arriving = true
+	mac.Engine.mu.Unlock()
+	mac.Start(mac.cfg)
+	crossed("after signing in again")
+	restart()
+	pc.sys.click(time.Now().Add(2 * time.Second)) // the user goes on over here
+	mac.Engine.mu.Lock()
+	mac.arriving = true
+	mac.Engine.mu.Unlock()
+	mac.Start(mac.cfg)
+	eventually(t, "connected", func() bool { return pc.Status().Connected })
+	kept("while the user clicks here")
+	pc.ToPeer()
+	crossed("when asked after that")
 
 	restart()
 	pc.ToHere()
