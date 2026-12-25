@@ -12,14 +12,20 @@ const (
 	msgCommit             // the hash of the dialer's nonce
 	msgNonce              // a nonce
 	msgConfirm            // whether the user found the codes equal
-	msgPing
-	msgEnter  // the sender's keyboard and mouse now go to the receiver
-	msgLeave  // and no longer do
-	msgReturn // the receiver of the keyboard and mouse gives them back
-	msgMove   // dx, dy in widths of the display, float32
-	msgButton // button (1 left, 2 right, 3 middle, 4 back, 5 forward), down
-	msgWheel  // dy, dx int32 (120 a notch, or 12 a pixel), continuous
-	msgKey    // USB HID usage (page<<16 | id), down, repeat
+	msgPing               // every second; with pingArrived, someone just arrived at the sender
+	msgEnter              // the sender's keyboard and mouse now go to the receiver
+	msgLeave              // and no longer do
+	msgReturn             // the receiver of the keyboard and mouse gives them back; with returnForNow, until someone arrives
+	msgMove               // dx, dy in widths of the display, float32
+	msgButton             // button (1 left, 2 right, 3 middle, 4 back, 5 forward), down
+	msgWheel              // dy, dx int32 (120 a notch, or 12 a pixel), continuous
+	msgKey                // USB HID usage (page<<16 | id), down, repeat
+)
+
+// Bodies that 1.17.0 neither sends nor reads.
+const (
+	pingArrived  = 1
+	returnForNow = 1
 )
 
 const maxMessage = 512

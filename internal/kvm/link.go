@@ -74,6 +74,7 @@ func (e *Engine) Start(cfg Config) {
 	e.mu.Lock()
 	e.cfg, e.cancel = cfg, cancel
 	e.mu.Unlock()
+	go e.attend(ctx)
 	switch {
 	case cfg.Listen != "":
 		go e.listen(ctx, cfg.Listen)
@@ -97,6 +98,7 @@ func (e *Engine) Stop() {
 		e.toLocal()
 	}
 	e.cancel, e.link, e.pairing, e.err, e.resume = nil, nil, nil, nil, time.Time{}
+	e.away = false
 	e.notify()
 }
 

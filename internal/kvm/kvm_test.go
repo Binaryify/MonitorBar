@@ -132,6 +132,13 @@ func pairOf(t *testing.T) (mac, pc *computer) {
 	return mac, pc
 }
 
+// settle has whoever arrived at c be there for a while.
+func (c *computer) settle() {
+	c.Engine.mu.Lock()
+	defer c.Engine.mu.Unlock()
+	c.arriving, c.arrived = false, time.Time{}
+}
+
 func (c *computer) is(m Mode) func() bool { return func() bool { return c.Status().Mode == m } }
 
 func TestKeyboardFollows(t *testing.T) {
@@ -216,6 +223,7 @@ func TestWaysBack(t *testing.T) {
 	back("switching here")
 
 	cross()
+	mac.settle()
 	mac.onTouch()
 	back("using the Mac's own keyboard")
 
@@ -267,6 +275,67 @@ func TestReconnect(t *testing.T) {
 	if time.Sleep(50 * time.Millisecond); pc.Status().Mode != Local {
 		t.Error("crossed after being stopped")
 	}
+}
+
+// The keyboard goes back to a computer that was locked or restarted, once
+// someone is there, unless the user took it back meanwhile.
+func TestArrival(t *testing.T) {
+	pc, mac := pairOf(t) // the keyboard is the first one's, the Mac's in real life
+	kept := func(why string) {
+		t.Helper()
+		if time.Sleep(2 * pingInterval); pc.Status().Mode != Local || mac.Status().Mode != Local {
+			t.Error("crossed", why)
+		}
+	}
+	crossed := func(why string) {
+		t.Helper()
+		eventually(t, "crossed "+why, func() bool { return mac.is(Controlled)() && pc.is(Controlling)() })
+	}
+	kept("without being asked")
+
+	pc.ToPeer()
+	crossed("when asked")
+	mac.sys.deny(true)
+	eventually(t, "back while locked", func() bool { return mac.is(Local)() && pc.is(Local)() })
+	kept("while locked")
+	mac.sys.deny(false)
+	crossed("once unlocked")
+	mac.onTouch() // the keyboard that typed the password
+	if time.Sleep(100 * time.Millisecond); mac.Status().Mode != Controlled {
+		t.Error("sent back by the keyboard that unlocked it")
+	}
+
+	restart := func() { // longer than resumeTime
+		mac.Stop()
+		eventually(t, "back while off", pc.is(Local))
+		pc.Engine.mu.Lock()
+		pc.resume = time.Time{}
+		pc.Engine.mu.Unlock()
+	}
+	restart()
+	mac.settle() // only the network was gone
+	mac.Start(mac.cfg)
+	eventually(t, "connected", func() bool { return pc.Status().Connected })
+	kept("after the user may have moved on")
+	mac.Engine.mu.Lock()
+	mac.arriving = true // as in a new process
+	mac.Engine.mu.Unlock()
+	crossed("after signing in")
+
+	restart()
+	pc.ToHere()
+	mac.Engine.mu.Lock()
+	mac.arriving = true
+	mac.Engine.mu.Unlock()
+	mac.Start(mac.cfg)
+	eventually(t, "connected", func() bool { return pc.Status().Connected })
+	kept("after the user switched here")
+
+	pc.ToPeer()
+	crossed("when asked again")
+	mac.ToPeer()
+	eventually(t, "given back", func() bool { return mac.is(Local)() && pc.is(Local)() })
+	kept("after the user switched back over there")
 }
 
 func TestStrangersStayOut(t *testing.T) {

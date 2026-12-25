@@ -205,7 +205,7 @@
   "keyboardHelpBack": "切回来：直接用这套键鼠，在另一台的 MonitorBar 里同样操作。",
   "keyboardHelpSwap": "打开互换后，Mac 键盘的 ⌘ 到 Windows 上是 Ctrl，Windows 键盘的 Ctrl 到 Mac 上是 ⌘。",
   "keyboardHelpRescue": "键鼠没回来时，按 Ctrl+Alt+Shift+Esc 收回。",
-  "keyboardHelpLimits": "用显示器实体按钮切换时，键鼠不会跟随。Windows 锁屏和管理员窗口也无法用传来的键鼠操作。",
+  "keyboardHelpLimits": "用显示器实体按钮切换时，键鼠不会跟随。Windows 锁屏和管理员窗口也无法用传来的键鼠操作；开机登录或解锁后，键鼠会自动跟过去。",
   "keyboardSwap": "到另一台时互换 Ctrl 与 ⌘",
   "keyboardGo": "立即切过去",
   "keyboardUnpair": "取消配对",

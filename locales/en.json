@@ -462,7 +462,7 @@
   "keyboardHelpBack": "To come back, do the same in MonitorBar on the other computer, with the same keyboard and mouse.",
   "keyboardHelpSwap": "With the swap on, ⌘ on a Mac keyboard is Ctrl on Windows, and Ctrl on a Windows keyboard is ⌘ on the Mac.",
   "keyboardHelpRescue": "If they don’t come back, press Ctrl+Alt+Shift+Esc.",
-  "keyboardHelpLimits": "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator windows.",
+  "keyboardHelpLimits": "The display’s own buttons don’t move them, and they can’t control the Windows lock screen or administrator windows. Once you sign in or unlock it, they go there by themselves.",
   "keyboardSwap": "Swap Ctrl and ⌘ on the other computer",
   "keyboardGo": "Switch Now",
   "keyboardUnpair": "Unpair",

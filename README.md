@@ -69,9 +69,10 @@ MonitorBar 只在 REDMI 显示器 G Pro 27U 2026 上测试过，不保证在你�
 
 - 「立即切过去」把画面和键鼠一起切到另一台电脑；卡片标题旁的「?」里有完整的使用说明。
 - 随时按 **Ctrl+Alt+Shift+Esc** 收回键鼠。直接使用另一台电脑自己的键鼠，或者网络断开时，也会自动收回；10 秒内恢复连接会自动接上。
+- 切到另一台电脑后，它关机、重启或锁屏，键鼠会先回来；有人在那台电脑上登录（MonitorBar 需要开机自启）或解锁后，键鼠自动再过去，不用来回切换。期间切回本机或按了收回快捷键，就不会再过去。
 - 只有在 MonitorBar 里切换才会跟随，用显示器的实体按键或遥控器切换时不会，此时可以按一次对应的输入源快捷键，让键鼠跟过去。
 - 可以打开「到另一台时互换 Ctrl 与 ⌘」（默认关闭）：打开后，在 Windows 键盘上按 Ctrl+C，到 Mac 上就是 ⌘C。开关对从本机传出去的键盘生效，两台电脑各自设置。
-- 传来的键鼠不能操作 Windows 的锁屏和 UAC 弹窗，遇到时键鼠会自动回到原来的电脑，解锁后再切换一次即可；以管理员身份运行的窗口也收不到。键鼠插在 Windows 上时，如果切换时前台是管理员窗口，按键可能传不过去。Mac 有密码框处于输入状态时，macOS 不允许其他程序读取按键。
+- 传来的键鼠不能操作 Windows 的锁屏和 UAC 弹窗，遇到时键鼠会自动回到原来的电脑，用 Windows 自己的键盘登录或解锁后，键鼠会自动跟过去；以管理员身份运行的窗口也收不到。键鼠插在 Windows 上时，如果切换时前台是管理员窗口，按键可能传不过去。Mac 有密码框处于输入状态时，macOS 不允许其他程序读取按键。
 - 不包含剪贴板和文件共享。
 
 ### 普通显示器也能用
@@ -142,7 +143,7 @@ MONITORBAR_SNAPSHOTS=docs/screenshots go test -run TestSnapshots .   # 重新生
 go tool mygo build -platform darwin/universal,windows/amd64          # 打包两端（可在 Mac 上交叉编译 Windows 版）
 ```
 
-发布：先在 `CHANGELOG.md` 写好这个版本的说明（更新窗口会显示它），再推送版本标签。CI 会用仓库 Secret `MYGO_UPDATER_PRIVATE_KEY` 签名更新包，用 `MACOS_CERTIFICATE`（自签名证书，不能更换，否则用户要重新授权辅助功能）签名 macOS 应用，打包 macOS dmg、Windows zip 与更新包，并创建 GitHub Release。
+发布：先在 `CHANGELOG.md` 写好这个版本的说明（更新窗口会显示它），中文在前、英文在后，再推送版本标签。CI 会用仓库 Secret `MYGO_UPDATER_PRIVATE_KEY` 签名更新包，用 `MACOS_CERTIFICATE`（自签名证书，不能更换，否则用户要重新授权辅助功能）签名 macOS 应用，打包 macOS dmg、Windows zip 与更新包，并创建 GitHub Release。
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0

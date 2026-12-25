@@ -59,6 +59,11 @@ type handler interface {
 // back to the other computer by itself. Later the user may have moved on.
 const resumeTime = 10 * time.Second
 
+// arrivalTime is how long after someone signed in to or unlocked a computer
+// it asks for the keyboard that was meant for it. Its own keyboard, which
+// may just have typed the password, doesn't send the other back meanwhile.
+const arrivalTime = time.Minute
+
 // Engine connects to the other computer and moves the keyboard and mouse
 // between the two.
 type Engine struct {
@@ -75,6 +80,13 @@ type Engine struct {
 	mode    Mode
 	resume  time.Time // until when to cross as soon as connected
 
+	// away is whether this computer's keyboard belongs with the other one,
+	// where the picture is, even while it can't be there: the other computer
+	// may be off or locked. It goes once someone arrives there.
+	away     bool
+	arriving bool      // nobody was seen here yet since the start, or since it was locked
+	arrived  time.Time // until when someone counts as just arrived here
+
 	sentKeys    map[uint32]uint32 // keys held here and sent, as the usage sent
 	sentButtons map[uint8]bool
 	keys        map[uint32]bool // keys the other computer holds here
@@ -85,7 +97,7 @@ type Engine struct {
 func New(changed func(), paired func(Peer)) *Engine { return newEngine(newSystem(), changed, paired) }
 
 func newEngine(sys system, changed func(), paired func(Peer)) *Engine {
-	return &Engine{sys: sys, changed: changed, paired: paired,
+	return &Engine{sys: sys, changed: changed, paired: paired, arriving: true,
 		sentKeys: map[uint32]uint32{}, sentButtons: map[uint8]bool{},
 		keys: map[uint32]bool{}, buttons: map[uint8]bool{}}
 }
@@ -120,10 +132,11 @@ func (e *Engine) SetSwap(on bool) {
 
 // ToPeer hands the keyboard and mouse to the other computer: this one's own,
 // or back if they were the other's all along. It returns whether they went;
-// if the connection comes up shortly, they go then.
+// if the connection comes up shortly, or someone arrives there, they go then.
 func (e *Engine) ToPeer() bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.away = e.cancel != nil && e.mode != Controlled
 	return e.cross()
 }
 
@@ -154,7 +167,7 @@ func (e *Engine) cross() bool {
 func (e *Engine) ToHere() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.resume = time.Time{}
+	e.resume, e.away = time.Time{}, false
 	if e.mode == Controlling {
 		e.link.send(msgLeave)
 		e.toLocal()
@@ -216,6 +229,7 @@ func (e *Engine) onKey(usage uint32, down, repeat bool) bool {
 		return true
 	}
 	if usage == keyEscape && e.escaping() { // the way back whatever happens
+		e.away = false
 		e.link.send(msgLeave)
 		e.toLocal()
 		return true
@@ -278,8 +292,49 @@ func (e *Engine) onWheel(dy, dx int32, continuous bool) {
 func (e *Engine) onTouch() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.mode == Controlled {
+	if e.mode == Controlled && time.Now().After(e.arrived) {
 		e.giveBack()
+	}
+}
+
+// MARK: Whether this computer can be used
+
+// attend looks every second whether input reaches this computer: not while
+// Windows is locked, or asks for an administrator's consent.
+func (e *Engine) attend(ctx context.Context) {
+	for ctx.Err() == nil {
+		e.check(ctx)
+		sleep(ctx, pingInterval)
+	}
+}
+
+func (e *Engine) check(ctx context.Context) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
+	if !e.sys.Trusted() {
+		e.arriving = true
+		switch e.mode {
+		case Controlling:
+			e.away = false // whoever unlocks this computer needs its keyboard
+			e.link.send(msgLeave)
+			e.toLocal()
+		case Controlled:
+			e.link.send(msgReturn, returnForNow)
+			e.toLocal()
+		}
+		return
+	}
+	if e.link == nil {
+		return
+	}
+	if e.arriving {
+		e.arriving, e.arrived = false, time.Now().Add(arrivalTime)
+	}
+	if time.Now().Before(e.arrived) {
+		e.link.send(msgPing, pingArrived)
 	}
 }
 
@@ -294,18 +349,18 @@ func (e *Engine) message(l *link, kind byte, body []byte) error {
 		return net.ErrClosed
 	}
 	switch kind {
-	case msgPing: // every second: input may have become out of reach, as when Windows is locked
-		if e.mode != Local && !e.sys.Trusted() {
-			l.send(map[Mode]byte{Controlling: msgLeave, Controlled: msgReturn}[e.mode])
-			e.toLocal()
+	case msgPing:
+		if len(body) == 1 && body[0] == pingArrived && e.away && e.mode == Local {
+			e.cross()
 		}
 		return nil
 	case msgEnter:
+		e.away = false // the picture came here
 		if e.mode != Local {
 			e.toLocal()
 		}
 		if !e.sys.Trusted() || e.sys.Watch(e) != nil {
-			l.send(msgReturn) // or the keyboard would type nowhere
+			l.send(msgReturn, returnForNow) // or the keyboard would type nowhere
 			return nil
 		}
 		e.sys.Enter()
@@ -317,6 +372,7 @@ func (e *Engine) message(l *link, kind byte, body []byte) error {
 		}
 		return nil
 	case msgReturn:
+		e.away = e.away && len(body) == 1 && body[0] == returnForNow
 		if e.mode == Controlling {
 			e.toLocal()
 		}
