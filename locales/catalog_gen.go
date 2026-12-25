@@ -2025,11 +2025,11 @@ func (msgs Messages) KeyboardEscape() string {
 	return Catalog.Format(msgs.locale, "keyboardEscape", nil)
 }
 
-// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing"
+// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: a program running as administrator is in front, as many games d…"
 // in the language the app shows.
 func NoticeKeyboardStayed() string { return In(i18n.Locale()).NoticeKeyboardStayed() }
 
-// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing"
+// NoticeKeyboardStayed says "The input changed, but the keyboard and mouse stayed: a program running as administrator is in front, as many games d…"
 // in the language of msgs.
 func (msgs Messages) NoticeKeyboardStayed() string {
 	return Catalog.Format(msgs.locale, "noticeKeyboardStayed", nil)

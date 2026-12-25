@@ -475,7 +475,7 @@
   "keyboardGo": "Switch Now",
   "keyboardUnpair": "Unpair",
   "keyboardEscape": "Ctrl+Alt+Shift+Esc brings them back at any time. The display’s own buttons don’t move them.",
-  "noticeKeyboardStayed": "The input changed, but the keyboard and mouse stayed: the other computer isn’t connected, or the permission is missing",
+  "noticeKeyboardStayed": "The input changed, but the keyboard and mouse stayed: a program running as administrator is in front, as many games do, or the Accessibility permission is missing",
   "noticeKeyboardLater": "The other computer isn’t connected yet. Sign in with a keyboard plugged into it, and yours follow by themselves",
   "noticeKeyboardKey": "Can’t save the key for pairing"
 }

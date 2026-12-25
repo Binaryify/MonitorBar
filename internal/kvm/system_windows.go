@@ -3,6 +3,7 @@
 package kvm
 
 import (
+	"errors"
 	"math"
 	"runtime"
 	"sync/atomic"
@@ -20,6 +21,10 @@ var (
 	procPeekMessage             = user32.NewProc("PeekMessageW")
 	procGetMessage              = user32.NewProc("GetMessageW")
 	procPostThreadMessage       = user32.NewProc("PostThreadMessageW")
+	procDispatchMessage         = user32.NewProc("DispatchMessageW")
+	procCreateWindowEx          = user32.NewProc("CreateWindowExW")
+	procDestroyWindow           = user32.NewProc("DestroyWindow")
+	procSetForegroundWindow     = user32.NewProc("SetForegroundWindow")
 	procSendInput               = user32.NewProc("SendInput")
 	procSetCursorPos            = user32.NewProc("SetCursorPos")
 	procGetCursorPos            = user32.NewProc("GetCursorPos")
@@ -62,6 +67,9 @@ const (
 	typeExtended = 0x1 // KEYBDINPUT.dwFlags
 	typeKeyUp    = 0x2
 	typeScanCode = 0x8
+
+	toolWindow   = 0x80 // WS_EX_TOOLWINDOW: not in the taskbar
+	visiblePopup = 0x90000000
 
 	stayAwake = 0x80000003 // ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
 	mayRest   = 0x80000000 // ES_CONTINUOUS
@@ -171,7 +179,15 @@ func startHooks(r *hookRun) error {
 		var msg message
 		procPeekMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 0) // makes the queue Release posts to
 		var before point
+		var front uintptr
 		if r.grab {
+			// Before the hooks: Windows may call them meanwhile, and they wait
+			// for the engine, which waits for this.
+			if front = takeFront(); adminInFront() {
+				procDestroyWindow.Call(front)
+				ready <- errAdmin
+				return
+			}
 			// The cursor stays in the middle, from where a movement is never
 			// cut short by the screen's edge.
 			before = cursor()
@@ -183,6 +199,7 @@ func startHooks(r *hookRun) error {
 		currentHook.Store(r)
 		mouse, _, err := procSetWindowsHookEx.Call(whMouseLL, mouseCallback, module, 0)
 		if mouse == 0 {
+			procDestroyWindow.Call(front)
 			currentHook.CompareAndSwap(r, nil)
 			ready <- err
 			return
@@ -190,6 +207,7 @@ func startHooks(r *hookRun) error {
 		key, _, err := procSetWindowsHookEx.Call(whKeyboardLL, keyCallback, module, 0)
 		if key == 0 {
 			procUnhookWindowsHookEx.Call(mouse)
+			procDestroyWindow.Call(front)
 			currentHook.CompareAndSwap(r, nil)
 			ready <- err
 			return
@@ -202,15 +220,51 @@ func startHooks(r *hookRun) error {
 			if ok, _, _ := procGetMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0); int32(ok) <= 0 {
 				break
 			}
+			procDispatchMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		}
 		procUnhookWindowsHookEx.Call(mouse)
 		procUnhookWindowsHookEx.Call(key)
 		if r.grab {
+			procDestroyWindow.Call(front) // the window behind it is in front again
 			procSetThreadExecutionState.Call(mayRest)
 			procSetCursorPos.Call(uintptr(before.x), uintptr(before.y))
 		}
 	}()
 	return <-ready
+}
+
+var errAdmin = errors.New("kvm: a program running as administrator is in front")
+
+// takeFront puts a window of one pixel in front. Windows keeps input from the
+// hooks while the window in front runs as administrator, as many games do.
+func takeFront() uintptr {
+	class, _ := windows.UTF16PtrFromString("Static")
+	window, _, _ := procCreateWindowEx.Call(toolWindow, uintptr(unsafe.Pointer(class)), 0, visiblePopup,
+		0, 0, 1, 1, 0, 0, 0, 0)
+	procSetForegroundWindow.Call(window)
+	return window
+}
+
+// adminInFront is whether the window in front has rights MonitorBar lacks.
+func adminInFront() bool {
+	if windows.GetCurrentProcessToken().IsElevated() {
+		return false
+	}
+	var pid uint32
+	if _, err := windows.GetWindowThreadProcessId(windows.GetForegroundWindow(), &pid); err != nil {
+		return false
+	}
+	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(process)
+	var token windows.Token
+	if windows.OpenProcessToken(process, windows.TOKEN_QUERY, &token) != nil {
+		return false
+	}
+	defer token.Close()
+	return token.IsElevated()
 }
 
 func (s *winSystem) Release() {
