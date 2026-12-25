@@ -111,6 +111,13 @@ func (s *store) keyboardStayed() {
 	}
 }
 
+// keyboardChanged hears of every change of the engine's status.
+func (s *store) keyboardChanged() {
+	if s.notice == locales.NoticeKeyboardLater() && s.keyboard.Status().Connected {
+		s.notice = ""
+	}
+}
+
 // peerInput is the input the other computer is on, 0 when it isn't known.
 func (s *store) peerInput() int {
 	peer := s.prefs.display(s.monitor.Key).PeerInput

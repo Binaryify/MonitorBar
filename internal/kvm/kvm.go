@@ -61,7 +61,8 @@ const resumeTime = 10 * time.Second
 
 // arrivalTime is how long after someone signed in to or unlocked a computer
 // it asks for the keyboard that was meant for it. Its own keyboard, which
-// may just have typed the password, doesn't send the other back meanwhile.
+// typed the password, doesn't send the other back meanwhile, and makes the
+// time start over: the user may go on with it, then plug it in over there.
 const arrivalTime = time.Minute
 
 // Engine connects to the other computer and moves the keyboard and mouse
@@ -292,9 +293,14 @@ func (e *Engine) onWheel(dy, dx int32, continuous bool) {
 func (e *Engine) onTouch() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.mode == Controlled && time.Now().After(e.arrived) {
-		e.giveBack()
+	if e.mode != Controlled {
+		return
 	}
+	if now := time.Now(); now.Before(e.arrived) {
+		e.arrived = now.Add(arrivalTime)
+		return
+	}
+	e.giveBack()
 }
 
 // MARK: Whether this computer can be used

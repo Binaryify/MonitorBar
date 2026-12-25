@@ -106,7 +106,7 @@ func (a *app) ready(show bool) {
 	a.s.bindShortcuts = true
 	a.s.registerShortcuts()
 	a.s.syncMediaKeys()
-	a.s.keyboard = kvm.New(func() { a.s.post(func() {}) }, func(p kvm.Peer) { a.s.post(func() { a.s.keyboardPaired(p) }) })
+	a.s.keyboard = kvm.New(func() { a.s.post(a.s.keyboardChanged) }, func(p kvm.Peer) { a.s.post(func() { a.s.keyboardPaired(p) }) })
 	a.s.startKeyboard()
 	a.s.checkKeyboardAccess()
 	a.s.detect()

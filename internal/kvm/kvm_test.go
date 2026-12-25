@@ -304,6 +304,15 @@ func TestArrival(t *testing.T) {
 	if time.Sleep(100 * time.Millisecond); mac.Status().Mode != Controlled {
 		t.Error("sent back by the keyboard that unlocked it")
 	}
+	mac.Engine.mu.Lock()
+	mac.arrived = time.Now().Add(time.Second) // nearly over
+	mac.Engine.mu.Unlock()
+	mac.onTouch()
+	mac.Engine.mu.Lock()
+	if time.Until(mac.arrived) < arrivalTime/2 {
+		t.Error("the time didn't start over with that keyboard in use")
+	}
+	mac.Engine.mu.Unlock()
 
 	restart := func() { // longer than resumeTime
 		mac.Stop()

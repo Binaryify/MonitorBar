@@ -75,6 +75,10 @@ func TestKeyboardFollowsInput(t *testing.T) {
 			t.Errorf("connected %v: notice %q", connected, s.notice)
 		}
 	}
+	k.status.Connected = true
+	if s.keyboardChanged(); s.notice != "" {
+		t.Errorf("connected since, still says %q", s.notice)
+	}
 	k.take()
 	s.prefs.Keyboard.On = false
 	s.keyboardFollows(s.output, 29)
