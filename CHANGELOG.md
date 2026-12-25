@@ -5,6 +5,14 @@
 - macOS：更新后不用再重新授权辅助功能。应用改用固定的证书签名，「键鼠跟随输入源」和「接管键盘亮度键 / 音量键」的权限会一直保留。**升级到这个版本时还需要最后授权一次**：点面板底部的「去授权」，再在系统设置里打开 MonitorBar
 - macOS：缺少辅助功能权限时，面板每一页的底部都会提示，点「去授权」就会重新请求，不用再到系统设置里手动移除和添加
 - 新增更新窗口：发现新版本时先显示更新说明，可以安装、跳过这个版本或稍后提醒，也可以让以后的更新自动安装
+- 键鼠跟随输入源：切到另一台电脑后，它重启或锁屏，登录（需要开机自启）或解锁后键鼠会自动跟过去，不用切回来再切过去。两台都要升级到这个版本。锁屏上输入密码仍要用那台电脑自己的键盘
+
+**English**
+
+- macOS: updates no longer lose the Accessibility permission, as the app is now signed with a certificate of its own. **Updating to this version asks for it one last time**: click Allow at the bottom of the panel, then turn MonitorBar on in System Settings
+- macOS: without the Accessibility permission, every tab of the panel says so and offers to ask for it again, with nothing to remove and add by hand
+- New update window: shows the release notes of a new version, which you can install, skip or be reminded of later, or have future ones installed automatically
+- Keyboard and mouse follow the input: when the other computer restarts or gets locked, they go back to it by themselves once you sign in (with MonitorBar opening at login) or unlock it. Both computers need this version. Typing the password still takes that computer's own keyboard
 
 ## 1.17.0
 
