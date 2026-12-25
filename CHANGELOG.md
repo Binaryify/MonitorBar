@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.18.0
+
+- Windows：新增「锁屏和管理员窗口也能用」（默认关闭，在「画面」页的「键鼠跟随输入源」里）。打开后，Mac 的键鼠可以直接在 Windows 的开机登录和锁屏界面输密码、点 UAC 弹窗、操作以管理员身份运行的程序（例如很多游戏）；从这些程序切回 Mac 时，键鼠也会跟着走。它会安装一个开机启动的后台服务，安装和移除时 Windows 会要求管理员确认。服务只连接已配对的那台 Mac，不记录按键
+
+**English**
+
+- Windows: new option "Also on the lock screen and in administrators' windows" (off by default, under "Keyboard and mouse follow the input" on the Picture tab). The Mac's keyboard and mouse can then type the password at the sign-in and lock screens, answer UAC prompts, and use programs running as administrator, as many games do; switching from those back to the Mac takes them along too. It installs a background service that starts with Windows, for which Windows asks for an administrator's consent, as it does to remove it. The service connects to the paired Mac only and records no keys
+
 ## 1.17.1
 
 - macOS：更新后不用再重新授权辅助功能。应用改用固定的证书签名，「键鼠跟随输入源」和「接管键盘亮度键 / 音量键」的权限会一直保留。**升级到这个版本时还需要最后授权一次**：点面板底部的「去授权」，再在系统设置里打开 MonitorBar
