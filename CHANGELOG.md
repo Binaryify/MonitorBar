@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.18.2
+
+- 「键鼠」页：另一台电脑还没连上时，「立即切过去」不能再点，连上后自动恢复。只想先把画面切过去（例如去那台电脑上登录），请用「概览」里的输入源或输入源快捷键，连上后键鼠会自动跟过去
+
+**English**
+
+- Keyboard & Mouse tab: Switch Now is disabled until the other computer is connected. To switch only the picture first, for example to sign in there, use the inputs in Overview or their shortcuts; the keyboard and mouse follow once it connects
+
 ## 1.18.1
 
 - 修复：把 Mac 的键鼠切到 Windows 后，在游戏里移动鼠标无法转动视角。Windows 上开着「锁屏和管理员窗口也能用」时，更新后还要在「键鼠」页点一次「更新后台服务」
