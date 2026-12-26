@@ -251,10 +251,10 @@ func (p *panel) keyboardStatus(c *ui.Context) {
 		if k.Peer.ID == "" {
 			return
 		}
-		can := st.Connected || s.peerInput() != 0 // the picture goes to one that is off or locked too
-		e := chip(c.Key("keyboard-go"), can).Height(34).Disabled(!can)
+		// Without a connection only the picture would go, which Overview's inputs do.
+		e := chip(c.Key("keyboard-go"), st.Connected).Height(34).Disabled(!st.Connected)
 		e.Children(func() { ui.Text(c, locales.KeyboardGo()).FontSize(12).FontWeight(500).SingleLine() })
-		if e.Clicked() && can {
+		if e.Clicked() && st.Connected {
 			s.goToPeer()
 		}
 		keyboardNote(c, locales.KeyboardEscape())

@@ -88,14 +88,23 @@ func TestKeyboardFollowsInput(t *testing.T) {
 }
 
 // TestGoToPeer: the button switches the picture, which the keyboard follows
-// once the display answers (TestKeyboardFollowsInput).
+// once the display answers (TestKeyboardFollowsInput). It does nothing until
+// the other computer is connected.
 func TestGoToPeer(t *testing.T) {
 	p, k := keyboardPanel(t)
 	s := p.s
 	s.link = mitv.New("127.0.0.1") // nothing answers there
 	s.prefs.display(s.monitor.Key).PeerInput = 29
-	k.status.Connected = false // as before anyone signed in there
-	if err := newTester(p).Click("立即切过去"); err != nil {
+	before := s.input
+	k.status.Connected = false
+	tt := newTester(p)
+	tt.Click("立即切过去") // may refuse, as the button is disabled
+	if did := k.take(); s.input != before || did != nil {
+		t.Errorf("not connected: input %d, did %q", s.input, did)
+	}
+	k.status.Connected = true
+	tt.Frame()
+	if err := tt.Click("立即切过去"); err != nil {
 		t.Fatal(err)
 	}
 	if did := k.take(); s.input != 29 || did != nil {
@@ -178,11 +187,11 @@ func TestKeyboardSnapshots(t *testing.T) {
 	}
 	for name, st := range map[string]kvm.Status{
 		"waiting": {}, "pairing": {Code: "123 456", Peer: "DESKTOP-01"}, "connected": {Connected: true, Peer: "DESKTOP-01"},
-		"help": {Connected: true, Peer: "DESKTOP-01"},
+		"help": {Connected: true, Peer: "DESKTOP-01"}, "absent": {},
 	} {
 		p, k := keyboardPanel(t)
 		k.status = st
-		if !st.Connected {
+		if !st.Connected && name != "absent" {
 			p.s.prefs.Keyboard.Peer = kvm.Peer{}
 		}
 		if name != "help" {
